@@ -1,3 +1,5 @@
+import { localNavigationButtonClass, localNavigationListClass } from '../../utils/localNavigationStyles';
+import { cn } from '../../utils/cn';
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, FileText, SuitcaseRolling, WarningCircle } from '@phosphor-icons/react';
@@ -193,7 +195,7 @@ export function GestaoFinanceira({
         </p>
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Controles financeiros auxiliares">
+      <div className={cn(localNavigationListClass, 'mb-6')} role="tablist" aria-label="Controles financeiros auxiliares">
         {([
           ['viagens', 'Viagens e prestação'],
           ['fiscal', 'Documentos fiscais'],
@@ -209,9 +211,7 @@ export function GestaoFinanceira({
             tabIndex={activeTab === id ? 0 : -1}
             onKeyDown={(event) => handleAuxiliaryTabKeyDown(event, id)}
             onClick={() => setActiveTab(id)}
-            className={`min-h-10 rounded-xl px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-emerald-500/30 ${
-              activeTab === id ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950' : 'bg-white text-zinc-600 ring-1 ring-zinc-200 hover:text-zinc-950 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-800'
-            }`}
+            className={localNavigationButtonClass(activeTab === id, 'finance')}
           >
             {label}
           </button>

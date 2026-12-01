@@ -1,3 +1,4 @@
+import { filterControlClass } from '../utils/filterStyles';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Checks, Funnel, Trash, WarningCircle } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,10 +36,6 @@ type AlertPageResponse = {
 function formatDate(date: string) {
   const [year, month, day] = date.split('-').map(Number);
   return new Intl.DateTimeFormat('pt-BR').format(new Date(year, month - 1, day));
-}
-
-function selectClassName() {
-  return 'geo-focus-ring min-h-10 w-full min-w-0 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 }
 
 function alertTone(alert: DeadlineAlert) {
@@ -263,21 +260,21 @@ export function UnifiedNotificationCenter({ mobile = false }: { mobile?: boolean
                 ) : null}
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3" aria-label="Filtros dos alertas">
+            <section className="mt-4 grid grid-cols-2 gap-2" aria-label="Filtros dos alertas">
               <div className="min-w-0">
                 <label htmlFor={categoryFilterId} className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300"><Funnel size={14} aria-hidden="true" /> Categoria</label>
-                <FormSelect id={categoryFilterId} value={category} onChange={(event) => { setCategory(event.target.value as AlertCategory | 'all'); setPage(1); }} className={selectClassName()} wrapperClassName="w-full" aria-label="Filtrar alertas por categoria">
+                <FormSelect id={categoryFilterId} value={category} onChange={(event) => { setCategory(event.target.value as AlertCategory | 'all'); setPage(1); }} className={filterControlClass} wrapperClassName="w-full" aria-label="Filtrar alertas por categoria">
                   <option value="all">Todas as categorias</option>
                   {(Object.entries(ALERT_CATEGORY_LABELS) as Array<[AlertCategory, string]>).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </FormSelect>
               </div>
               <div className="min-w-0">
                 <label htmlFor={`${categoryFilterId}-period`} className="mb-1.5 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Prazo</label>
-                <FormSelect id={`${categoryFilterId}-period`} value={period} onChange={(event) => { setPeriod(event.target.value as AlertPeriodFilter); setPage(1); }} className={selectClassName()} wrapperClassName="w-full" aria-label="Filtrar alertas por período">
+                <FormSelect id={`${categoryFilterId}-period`} value={period} onChange={(event) => { setPeriod(event.target.value as AlertPeriodFilter); setPage(1); }} className={filterControlClass} wrapperClassName="w-full" aria-label="Filtrar alertas por período">
                   <option value="all">Todos os prazos</option><option value="overdue">Vencidos</option><option value="today">Vencem hoje</option><option value="7">Próximos 7 dias</option><option value="30">Próximos 30 dias</option>
                 </FormSelect>
               </div>
-            </div>
+            </section>
           </header>
 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain py-4 pr-1" aria-busy={alertsQuery.isLoading || alertsQuery.isFetching}>

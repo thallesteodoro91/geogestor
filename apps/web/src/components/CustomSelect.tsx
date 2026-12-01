@@ -26,9 +26,10 @@ export function CustomSelect({ value, onChange, options, placeholder, id, name, 
       value={value}
       onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value)}
       searchable={options.length > 12}
+      density="form"
       searchPlaceholder={`Pesquisar ${placeholder.toLocaleLowerCase('pt-BR')}`}
       wrapperClassName={cn('min-w-[150px]', className)}
-      className={cn(filterControlClass, isActiveValue && filterActiveControlClass, buttonClassName)}
+      className={cn(filterControlClass, 'w-full', isActiveValue && filterActiveControlClass, buttonClassName)}
     >
       {!options.some((option) => option.value === '') && !value && <option value="">{placeholder}</option>}
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

@@ -1,3 +1,5 @@
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { DatePickerField, FormSelect } from '../../components/Form';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +15,7 @@ import { FileUploadModal } from '../../components/FileUploadModal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { apiClient, ApiError } from '../../services/apiClient';
 import { motion } from 'framer-motion';
-import { Plus, EnvelopeSimple, Phone, Trash, Note, Info, Users, ClockCounterClockwise, WhatsappLogo, Envelope, UsersThree, ChatText, FolderSimple, DownloadSimple, FilePdf, FileDoc, FileText, FileDashed, Files, MagnifyingGlass, DotsThree, PencilSimple, ArrowSquareOut, X, ArrowsDownUp, WarningCircle, Funnel } from '@phosphor-icons/react';
+import { Plus, EnvelopeSimple, Phone, Trash, Note, Info, Users, ClockCounterClockwise, WhatsappLogo, Envelope, UsersThree, ChatText, FolderSimple, DownloadSimple, FilePdf, FileDoc, FileText, FileDashed, Files, DotsThree, PencilSimple, ArrowSquareOut, X, WarningCircle } from '@phosphor-icons/react';
 import {
   CLIENT_CATEGORY_OPTIONS,
   CLIENT_ORIGIN_OPTIONS,
@@ -38,7 +40,6 @@ import {
   type ClientFormState,
   type PersonType
 } from './clientForm';
-import { filterSearchInputClass } from '../../utils/filterStyles';
 import { geoFieldClass, geoTabButtonClass, geoTabIconClass, geoTabListClass } from '../../utils/geoTheme';
 import { commercialContentClass } from '../../utils/commercialLayout';
 import './client-registration.css';
@@ -885,61 +886,25 @@ export function ListagemClientes() {
             </span>
           </button>
         )}
-        navigation={(
-          <ModuleNavigation
-            module="commercial"
-            className="mb-0"
-            trailingLayout="responsive"
-            trailing={(
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-                <label htmlFor="client-search" className="sr-only">Buscar clientes</label>
-                <div className="relative min-w-0 flex-1 2xl:flex-none">
-                  <MagnifyingGlass aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input
-                    id="client-search"
-                    name="client-search"
-                    type="search"
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                    placeholder="Buscar clientes por nome, documento ou contato…"
-                    autoComplete="off"
-                    className={cn(filterSearchInputClass, 'h-[52px] min-h-[52px] w-full rounded-full sm:w-96 lg:w-[520px]')}
-                  />
-                </div>
-                <button
-                  type="button"
-                  aria-expanded={showFilters}
-                  aria-controls="client-filter-panel"
-                  onClick={() => setShowFilters((current) => !current)}
-                  className="geo-button-base geo-button-secondary geo-focus-ring h-[52px] min-h-[52px] w-full shrink-0 rounded-full px-5 text-sm sm:w-auto sm:px-6"
-                >
-                  <Funnel aria-hidden="true" className="h-4 w-4" />
-                  Filtros
-                  {activeClientCriteriaCount > 0 ? (
-                    <span className="rounded-full bg-brand-primary-600 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
-                      {activeClientCriteriaCount}
-                    </span>
-                  ) : null}
-                </button>
-                {activeClientCriteriaCount > 0 ? (
-                  <button type="button" onClick={clearClientFilters} className="geo-button-base geo-button-secondary geo-focus-ring h-[52px] min-h-[52px] w-full shrink-0 rounded-full px-5 text-sm sm:w-auto">
-                    Limpar
-                  </button>
-                ) : null}
-              </div>
-            )}
-          />
-        )}
+        navigation={<ModuleNavigation module="commercial" className="mb-0" />}
       />
 
       <PageFilterBar
+        search={
+          <SearchField
+            id="client-search"
+            name="client-search"
+            aria-label="Buscar clientes"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Buscar clientes por nome, documento ou contato…"
+          />
+        }
+        onClear={clearClientFilters}
         filtersOpen={showFilters}
         onFiltersToggle={() => setShowFilters((current) => !current)}
         filterPanelId="client-filter-panel"
         activeFilterCount={activeClientCriteriaCount}
-        showFilterToggle={false}
-        showControls={false}
-        className="-mt-2 mb-4"
         panelClassName="xl:grid-cols-5"
       >
         <label className="space-y-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -1009,7 +974,7 @@ export function ListagemClientes() {
         <label className="space-y-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
           <span>Ordenação</span>
             <div className="relative min-w-0">
-              <ArrowsDownUp aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+
               <CustomSelect
                 id="client-sort-order"
                 ariaLabel="Ordenar clientes"
@@ -1017,7 +982,6 @@ export function ListagemClientes() {
                 onChange={setSortOrder}
                 placeholder="Ordenar por"
                 className="min-w-0"
-                buttonClassName="pl-9"
                 options={[
                   { label: 'Cadastro mais recente', value: 'recentes' },
                   { label: 'Cadastro mais antigo', value: 'antigos' },
@@ -1295,15 +1259,7 @@ export function ListagemClientes() {
             </div>
 
             {totalPages > 1 && (
-              <nav className="flex flex-wrap items-center justify-center gap-3 pt-5" aria-label="Paginação de clientes">
-                <button type="button" onClick={() => changePage(Math.max(1, page - 1))} disabled={page <= 1 || isFetching} className={cn(secondarySmallActionButtonClass, 'disabled:cursor-not-allowed disabled:opacity-50')}>
-                  Página anterior
-                </button>
-                <span className="min-w-28 text-center text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">Página {page} de {totalPages}</span>
-                <button type="button" onClick={() => changePage(Math.min(totalPages, page + 1))} disabled={page >= totalPages || isFetching} className={cn(secondarySmallActionButtonClass, 'disabled:cursor-not-allowed disabled:opacity-50')}>
-                  Próxima página
-                </button>
-              </nav>
+              <ListPagination label="Paginação de clientes" page={page} totalPages={totalPages} onPageChange={changePage} busy={isFetching} previousLabel="Página anterior" nextLabel="Próxima página" />
             )}
           </>
         )}

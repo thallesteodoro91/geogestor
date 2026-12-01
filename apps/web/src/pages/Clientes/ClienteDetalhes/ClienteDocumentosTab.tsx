@@ -1,3 +1,5 @@
+import { filterActionClass, filterActiveControlClass, filterBarClass, filterClearButtonClass } from '../../../utils/filterStyles';
+import { SearchField } from '../../../components/SearchField';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ElementType, type ReactNode } from 'react';
 import { appLinks } from '@geogestor/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -817,31 +819,28 @@ export function ClienteDocumentosTab({
             </div>
 
             {/* Barra de Busca e Filtros Inteligentes (Sem Duplicidade Visual) */}
-            <div className="mb-6 rounded-lg border border-zinc-100 bg-zinc-50/50 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/30">
+            <div className={cn(filterBarClass, 'mb-6')}>
               <label htmlFor="document-search" className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">Buscar arquivos</label>
               <div className="relative w-full">
-                  <FileText className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
-                  <input
-                    id="document-search" name="arquivo" type="search" autoComplete="off" aria-describedby="document-search-hint"
+                  <SearchField
+                    id="document-search" name="arquivo" autoComplete="off" aria-describedby="document-search-hint"
                     value={documentSearchTerm}
                     onChange={(event) => setDocumentSearchTerm(event.target.value)}
-                    placeholder="Ex.: contrato, .pdf ou matrícula"
-                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-10 pr-16 text-xs font-semibold text-zinc-800 outline-none transition-[border-color,box-shadow,background-color] duration-150 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-                  />
+                    placeholder="Ex.: contrato, .pdf ou matrícula" className="pr-16" />
                   {documentSearchTerm && (
                     <button type="button" onClick={() => setDocumentSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-600 transition-colors duration-150 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 dark:hover:text-zinc-200">Limpar</button>
                   )}
               </div>
 
               <p id="document-search-hint" className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Nome, caminho relativo, categoria, extensão ou etiquetas.</p>
-              <div className="mt-3">
+              <div className="mt-2">
                 <label htmlFor="document-order" className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">Ordenar arquivos</label>
                 <FormSelect id="document-order" name="arquivosOrdem" value={documentOrder.value} onChange={event => updateFileFilters({ arquivosOrdem: event.target.value })} className="geo-focus-ring min-h-11 w-full rounded-lg border border-zinc-200 bg-white p-2 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
                   {fileOrders.map(order => <option key={order.value} value={order.value}>{order.label}</option>)}
                 </FormSelect>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">A data é a última modificação do arquivo no disco. Datas e tamanhos não informados ficam ao final.</p>
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Filtrar documentos por origem">
+              <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Filtrar documentos por origem">
                 <span className="mr-1 text-[10px] font-extrabold uppercase tracking-widest text-zinc-600">Origem:</span>
                 {([
                   ['all', 'Todos'],
@@ -855,18 +854,13 @@ export function ClienteDocumentosTab({
                     onClick={() => {
                       updateFileFilters({ arquivosOrigem: value, ...(value === 'client' ? { arquivosProjeto: 'all' } : {}) });
                     }}
-                    className={cn(
-                      'geo-focus-ring rounded-lg border px-2.5 py-1 text-xs font-semibold transition-[background-color,border-color,color]',
-                      documentOriginFilter === value
-                        ? 'border-sky-400 bg-sky-50 text-sky-800 dark:bg-sky-400/10 dark:text-sky-200'
-                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-                    )}
+                    className={cn(filterActionClass, documentOriginFilter === value && filterActiveControlClass)}
                   >
                     {label}
                   </button>
                 ))}
                 {documentProjects.length > 0 && documentOriginFilter !== 'client' && (
-                  <div className="ml-auto flex min-w-[14rem] items-center gap-2">
+                  <div className="flex min-w-0 max-w-full flex-[1_1_min(100%,14rem)] items-center gap-2">
                     <label htmlFor="document-project-filter" className="shrink-0 text-[10px] font-extrabold uppercase tracking-widest text-zinc-600">
                       Projeto:
                     </label>
@@ -887,7 +881,7 @@ export function ClienteDocumentosTab({
               </div>
 
               {/* Filtro por Pasta / Categoria (Faixa Inferior Organizada) */}
-              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="mr-1 shrink-0 text-[10px] font-extrabold uppercase tracking-widest text-zinc-600">Filtrar categoria:</span>
                 {['Todas', ...documentCategories].map((category) => {
                   const categoryMeta = documentCategoryByName.get(category);
@@ -905,13 +899,9 @@ export function ClienteDocumentosTab({
                       type="button"
                       onClick={() => setDocumentCategoryFilter(category)}
                       aria-pressed={isSelected}
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-[background-color,border-color,color,box-shadow] duration-150 ${
-                        isSelected
-                          ? 'border-indigo-400/60 bg-indigo-50/80 text-indigo-800 shadow-sm ring-1 ring-indigo-500/10 dark:bg-indigo-500/[0.12] dark:text-indigo-100'
-                          : `${categoryStyle.className} border-transparent bg-opacity-35 hover:border-zinc-300/70 dark:hover:border-zinc-700`
-                      }`}
+                      className={cn(filterActionClass, isSelected ? filterActiveControlClass : categoryStyle.className)}
                     >
-                      <CategoryIcon weight="duotone" className="h-3 w-3" />
+                      <CategoryIcon weight="duotone" aria-hidden="true" className="h-4 w-4 shrink-0" />
                       {category}
                     </button>
                   );
@@ -925,7 +915,7 @@ export function ClienteDocumentosTab({
               {linkedFile && <button type="button" className={secondarySmallActionButtonClass + ' mt-2'} onClick={() => updateFileFilters({ arquivo: '', arquivosCategoria: 'Todas', arquivosOrigem: 'all', arquivosProjeto: 'all', arquivosVinculo: '' })}>Mostrar documento e limpar filtros</button>}
             </div>}
             {/* Files List */}
-            {!loadingFiles && !filesError && <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p role="status" aria-live="polite" className="text-sm text-zinc-600 dark:text-zinc-300">{filteredClientFiles.length} de {clientFiles.length} {clientFiles.length === 1 ? 'documento' : 'documentos'}{hasDocumentFilters ? ' neste filtro' : ''}</p>{hasDocumentFilters && <button type="button" onClick={clearDocumentFilters} className={secondarySmallActionButtonClass}>Limpar filtros</button>}</div>}
+            {!loadingFiles && !filesError && <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p role="status" aria-live="polite" className="text-sm text-zinc-600 dark:text-zinc-300">{filteredClientFiles.length} de {clientFiles.length} {clientFiles.length === 1 ? 'documento' : 'documentos'}{hasDocumentFilters ? ' neste filtro' : ''}</p>{hasDocumentFilters && <button type="button" onClick={clearDocumentFilters} className={filterClearButtonClass}>Limpar filtros</button>}</div>}
             {!loadingFiles && !filesError && <ClientListStart page={page} pageCount={pageCount} found={fileList.found} resultsAnchor={navigation.resultsAnchor} noun="documentos" />}
             <div className="space-y-3">
               {filesError ? <ClientLoadState label="os arquivos" error onRetry={() => { void queryClient.invalidateQueries({ queryKey: ['cliente-central-arquivos', clienteId] }); void reloadFiles(); }} /> : loadingFiles ? (

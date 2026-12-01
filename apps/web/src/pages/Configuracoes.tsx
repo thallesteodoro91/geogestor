@@ -1,3 +1,5 @@
+import { localNavigationButtonClass, localNavigationIconClass, localNavigationListClass } from '../utils/localNavigationStyles';
+import { SearchField } from '../components/SearchField';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -36,7 +38,7 @@ import {
 } from '@phosphor-icons/react';
 import { Modal } from '../components/Modal';
 import { cn } from '../utils/cn';
-import { geoFieldClass, geoPanelClass, geoTabButtonClass, geoTabIconClass } from '../utils/geoTheme';
+import { geoFieldClass, geoPanelClass } from '../utils/geoTheme';
 import { primarySmallActionButtonClass, primarySubmitButtonClass } from '../utils/actionStyles';
 import { BackupPolicyPanel } from '../components/BackupPolicyPanel';
 import { BackupProtectionDetails } from '../components/BackupStatusIndicator';
@@ -122,8 +124,8 @@ export function Configuracoes() {
   const [companySaveState, setCompanySaveState] = useState<SettingsSaveState>('saved');
   const [companySaveError, setCompanySaveError] = useState('');
   const [companyFieldErrors, setCompanyFieldErrors] = useState<Partial<Record<'empresaNome' | 'dadosPasta' | 'adminNome' | 'adminEmail', string>>>({});
-  const settingsTabClass = (tab: SettingsSection, tone: Parameters<typeof geoTabButtonClass>[1]) =>
-    cn(geoTabButtonClass(activeTab === tab, tone), 'shrink-0 justify-start lg:w-[70%]');
+  const settingsTabClass = (tab: SettingsSection, tone: Parameters<typeof localNavigationButtonClass>[1]) =>
+    localNavigationButtonClass(activeTab === tab, tone, 'px-3 lg:w-full lg:px-3');
   const systemPanelClass = cn(
     geoPanelClass,
     'relative overflow-hidden rounded-2xl p-5 shadow-sm before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-brand-primary-500 before:via-brand-turquoise-400 before:to-brand-blue-500'
@@ -935,21 +937,17 @@ export function Configuracoes() {
       />
       <p aria-live="polite" className="sr-only">{navigationBlockedMessage}</p>
 
-      <div className="relative mb-5 max-w-2xl" role="search">
+      <div className="relative mb-6" role="search">
         <label htmlFor="settings-search" className="sr-only">Buscar nas configurações</label>
-        <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-zinc-400" />
-        <input
+        <SearchField
           id="settings-search"
-          type="search"
           name="settings_search"
           autoComplete="off"
           value={settingsSearch}
           onChange={(event) => { setSettingsSearch(event.target.value); setSettingsSearchOpen(true); }}
           onFocus={() => setSettingsSearchOpen(true)}
           onKeyDown={(event) => { if (event.key === 'Escape') { setSettingsSearchOpen(false); event.currentTarget.blur(); } }}
-          placeholder="Buscar backup, Google, tema, diretório…"
-          className="min-h-11 w-full rounded-2xl border border-zinc-300 bg-white py-2.5 pl-10 pr-10 text-sm text-zinc-900 shadow-sm outline-none placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-        />
+          placeholder="Buscar backup, Google, tema, diretório…" className="pr-12" />
         {settingsSearch && <button type="button" onClick={() => { setSettingsSearch(''); setSettingsSearchOpen(false); }} aria-label="Limpar busca nas configurações" className="absolute right-2.5 top-2.5 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-indigo-500/40 dark:hover:bg-zinc-800"><X aria-hidden="true" size={16} /></button>}
         {settingsSearchOpen && settingsSearch && (
           <div id="settings-search-results" className="absolute inset-x-0 top-[calc(100%+0.4rem)] z-40 max-h-80 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
@@ -975,6 +973,7 @@ export function Configuracoes() {
             {navOverflow.left && <button type="button" aria-label="Mostrar seções anteriores" onClick={() => settingsNavRef.current?.scrollBy({ left: -220, behavior: 'smooth' })} className="absolute left-1 top-1/2 z-20 hidden -translate-y-1/2 rounded-full border border-zinc-300 bg-white p-1.5 text-zinc-700 shadow sm:block lg:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"><CaretLeft aria-hidden="true" size={15} /></button>}
             <div
               ref={settingsNavRef}
+              role="group"
               aria-label="Seções de configuração"
               onScroll={refreshNavOverflow}
               onWheel={(event) => {
@@ -983,7 +982,7 @@ export function Configuracoes() {
                 target.scrollLeft += event.deltaY;
                 event.preventDefault();
               }}
-              className="flex gap-2 overflow-x-auto overscroll-x-contain scroll-smooth pb-2 [scrollbar-width:thin] lg:flex-col lg:overflow-visible lg:pb-0"
+              className={cn(localNavigationListClass, 'scroll-smooth lg:flex-col lg:items-stretch lg:overflow-visible lg:pb-0')}
             >
             {([
               ['empresa', 'Empresa e usuário', Buildings, 'system'],
@@ -1004,8 +1003,8 @@ export function Configuracoes() {
                 onClick={() => navigateToSection(section)}
                 className={settingsTabClass(section, tone)}
               >
-                <span aria-hidden="true" className={geoTabIconClass(activeTab === section, tone)}><Icon weight={activeTab === section ? 'fill' : 'regular'} className="h-4 w-4" /></span>
-                <span className="min-w-0">{label}</span>
+                <span aria-hidden="true" className={localNavigationIconClass(activeTab === section, tone)}><Icon weight={activeTab === section ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+                <span className="min-w-0 truncate">{label}</span>
                 {(() => {
                   const state = section === 'empresa' ? effectiveCompanySaveState : externalSectionStates[section];
                   if (!state || state === 'saved' || state === 'success') return null;
@@ -1019,25 +1018,25 @@ export function Configuracoes() {
           </div>
           <div className="border-t border-zinc-200 pt-2 dark:border-zinc-800">
             <span className="mb-1 block px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-300">Ferramentas</span>
-            <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+            <div className={cn(localNavigationListClass, 'lg:flex-col lg:items-stretch lg:overflow-visible lg:pb-0')} role="group" aria-label="Ferramentas de configuração">
               <button
                 type="button"
                 data-settings-active={activeTab === 'backups'}
                 aria-current={activeTab === 'backups' ? 'page' : undefined}
                 onClick={() => navigateToSection('backups')}
-                className={cn(geoTabButtonClass(activeTab === 'backups', 'system'), 'shrink-0 justify-start lg:w-full')}
+                className={localNavigationButtonClass(activeTab === 'backups', 'system', 'px-3 lg:w-full lg:px-3')}
               >
-                <span aria-hidden="true" className={geoTabIconClass(activeTab === 'backups', 'system')}><Database className="h-4 w-4" /></span>
-                Backup e proteção
+                <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'backups', 'system')}><Database className="h-4 w-4" /></span>
+                <span className="min-w-0 truncate">Backup e proteção</span>
               </button>
-              <RouterLink onClick={confirmLeavingSettings} to="/importacao" className={cn(geoTabButtonClass(false, 'success'), 'shrink-0 justify-start lg:w-full')}>
-                <span aria-hidden="true" className={geoTabIconClass(false, 'success')}><UploadSimple className="h-4 w-4" /></span> Importação de dados
+              <RouterLink onClick={confirmLeavingSettings} to="/importacao" className={localNavigationButtonClass(false, 'success', 'px-3 lg:w-full lg:px-3')}>
+                <span aria-hidden="true" className={localNavigationIconClass(false, 'success')}><UploadSimple className="h-4 w-4" /></span> <span className="min-w-0 truncate">Importação de dados</span>
               </RouterLink>
-              <RouterLink onClick={confirmLeavingSettings} to="/qualidade-dados" className={cn(geoTabButtonClass(false, 'warning'), 'shrink-0 justify-start lg:w-full')}>
-                <span aria-hidden="true" className={geoTabIconClass(false, 'warning')}><WarningCircle className="h-4 w-4" /></span> Qualidade dos dados
+              <RouterLink onClick={confirmLeavingSettings} to="/qualidade-dados" className={localNavigationButtonClass(false, 'warning', 'px-3 lg:w-full lg:px-3')}>
+                <span aria-hidden="true" className={localNavigationIconClass(false, 'warning')}><WarningCircle className="h-4 w-4" /></span> <span className="min-w-0 truncate">Qualidade dos dados</span>
               </RouterLink>
-              <RouterLink onClick={confirmLeavingSettings} to="/audit-logs" className={cn(geoTabButtonClass(false, 'system'), 'shrink-0 justify-start lg:w-full')}>
-                <span aria-hidden="true" className={geoTabIconClass(false, 'system')}><FileText className="h-4 w-4" /></span> Logs de auditoria
+              <RouterLink onClick={confirmLeavingSettings} to="/audit-logs" className={localNavigationButtonClass(false, 'system', 'px-3 lg:w-full lg:px-3')}>
+                <span aria-hidden="true" className={localNavigationIconClass(false, 'system')}><FileText className="h-4 w-4" /></span> <span className="min-w-0 truncate">Logs de auditoria</span>
               </RouterLink>
             </div>
           </div>

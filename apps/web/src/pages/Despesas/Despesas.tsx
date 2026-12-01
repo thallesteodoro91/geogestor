@@ -1,3 +1,5 @@
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { ArrowCounterClockwise, CurrencyDollar, FolderSimple, MagnifyingGlass, PencilSimple, Plus, Receipt, Tag, Trash, XCircle } from '@phosphor-icons/react';
 import { appLinks } from '@geogestor/contracts';
 import { cn } from '../../utils/cn';
@@ -20,12 +22,7 @@ import { notifications } from '../../services/notifications';
 import { invalidateFinancialQueries } from '../../utils/invalidateFinancialQueries';
 import { useAuxiliaryCatalogs } from '../../hooks/useAuxiliaryCatalogs';
 import { mergeCatalogAndHistoricalValues } from '../../services/catalogOptions';
-import {
-  filterBarClass,
-  filterClearButtonClass,
-  filterControlClass,
-  filterSearchInputClass
-} from '../../utils/filterStyles';
+import { filterBarClass, filterClearButtonClass, filterGridClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
 import {
   geoGreenLabelClass,
   geoGreenSurfaceClass,
@@ -707,19 +704,38 @@ export function Despesas({
         </div>
       </div>
 
-      <div className={cn('mb-6', filterBarClass)}>
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-[minmax(260px,1.3fr)_repeat(8,minmax(120px,0.7fr))_auto] items-center">
-          <div className="relative">
-            <MagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
+      <section aria-label="Busca e filtros de contas a pagar" className={cn('mb-6', filterBarClass)}>
+        <div className={filterRowClass}>
+          <div className={filterSearchSlotClass}>
+            <SearchField
+              name="despesasBusca"
               aria-label="Buscar contas a pagar"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Buscar por descrição, fornecedor, documento, projeto ou forma..."
-              className={filterSearchInputClass}
+              placeholder="Buscar por descrição, fornecedor, documento, projeto ou forma…"
             />
           </div>
+          {hasExpenseFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setCategoriaFilter('Todos');
+                setSubcategoriaFilter('Todos');
+                setStatusFilter('Todos');
+                setTipoCustoFilter('Todos');
+                setCentroCustoFilter('Todos');
+                setReembolsavelFilter('Todos');
+                setDataInicioFilter('');
+                setDataFimFilter('');
+              }}
+              className={filterClearButtonClass}
+            >
+              Limpar
+            </button>
+          )}
+        </div>
+        <div className={cn(filterGridClass, 'mt-2')}>
           <CustomSelect
             value={categoriaFilter}
             onChange={setCategoriaFilter}
@@ -766,42 +782,21 @@ export function Despesas({
               { label: 'Não reembolsável', value: 'Nao' }
             ]}
           />
-          <DatePickerField
-            value={dataInicioFilter}
-            onChange={(event) => setDataInicioFilter(event.target.value)}
-            className={filterControlClass}
-            aria-label="Data inicial"
-          />
-          <DatePickerField
-            value={dataFimFilter}
-            onChange={(event) => setDataFimFilter(event.target.value)}
-            className={filterControlClass}
-            aria-label="Data final"
-          />
-          {hasExpenseFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTerm('');
-                setCategoriaFilter('Todos');
-                setSubcategoriaFilter('Todos');
-                setStatusFilter('Todos');
-                setTipoCustoFilter('Todos');
-                setCentroCustoFilter('Todos');
-                setReembolsavelFilter('Todos');
-                setDataInicioFilter('');
-                setDataFimFilter('');
-              }}
-              className={filterClearButtonClass}
-            >
-              Limpar
-            </button>
-          )}
+        </div>
+        <div className="mt-2 grid min-w-0 max-w-lg gap-2 sm:grid-cols-2">
+          <label className="min-w-0 text-xs font-semibold text-text-secondary">
+            <span className="mb-1 block">Data inicial</span>
+            <DatePickerField name="despesasInicio" aria-label="Data inicial" value={dataInicioFilter} onChange={(event) => setDataInicioFilter(event.target.value)} />
+          </label>
+          <label className="min-w-0 text-xs font-semibold text-text-secondary">
+            <span className="mb-1 block">Data final</span>
+            <DatePickerField name="despesasFim" aria-label="Data final" value={dataFimFilter} onChange={(event) => setDataFimFilter(event.target.value)} />
+          </label>
         </div>
         <p ref={resultsAnchor} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" className="geo-focus-ring scroll-mt-28 mt-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
           {filteredDespesas.length} de {expensePage?.total ?? 0} despesa(s) exibidas · Página {expensePage?.page ?? page} de {expensePage?.totalPages ?? 1} · Intervalo {filteredDespesas.length ? ((expensePage?.page ?? page) - 1) * 25 + 1 : 0}–{filteredDespesas.length ? ((expensePage?.page ?? page) - 1) * 25 + filteredDespesas.length : 0}
         </p>
-      </div>
+      </section>
 
       <div className="space-y-4">
         {priorityExpense && (
@@ -948,11 +943,7 @@ export function Despesas({
               </tbody>
             </table>
             {(expensePage?.totalPages ?? 1) > 1 && (
-              <nav aria-label="Paginação de despesas" className="flex items-center justify-between border-t border-zinc-100 px-6 py-4 text-xs dark:border-zinc-800">
-                <button type="button" disabled={page <= 1} onClick={() => changePage(Math.max(1, page - 1))} className={secondarySmallActionButtonClass}>Anterior</button>
-                <span className="font-mono tabular-nums">Página {page} de {expensePage?.totalPages}</span>
-                <button type="button" disabled={page >= (expensePage?.totalPages ?? 1)} onClick={() => changePage(page + 1)} className={secondarySmallActionButtonClass}>Próxima</button>
-              </nav>
+              <ListPagination label="Paginação de despesas" page={page} totalPages={expensePage?.totalPages ?? 1} onPageChange={changePage} busy={fetchingExpenses} className="mx-4 mb-3" />
             )}
           </div>
         )}

@@ -22,12 +22,19 @@ export function useListPageNavigation({ page, resolvedPage, ready, failed, scope
   const resultsRef = useRef<HTMLParagraphElement>(null);
   const pending = useRef<{ page: number; scope: string } | null>(null);
   useLayoutEffect(() => {
-    if (!pending.current) return;
-    if (failed || pending.current.scope !== scope) { pending.current = null; return; }
-    if (!ready || page !== resolvedPage || pending.current.page !== page) return;
-    pending.current = null;
-    resultsRef.current?.focus({ preventScroll: true });
-    resultsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const request = pending.current;
+    if (!request) return;
+    if (failed || request.scope !== scope) { pending.current = null; return; }
+    if (!ready || page !== resolvedPage || request.page !== page) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const results = resultsRef.current;
+      if (pending.current !== request || request.page !== page || !results) return;
+      pending.current = null;
+      results.focus({ preventScroll: true });
+      results.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [page, resolvedPage, ready, failed, scope]);
   const resultsAnchor = useCallback((node: HTMLParagraphElement | null) => { resultsRef.current = node; }, []);
   const preparePage = useCallback((next: number) => { pending.current = { page: next, scope }; }, [scope]);

@@ -1,3 +1,4 @@
+import { filterBarClass, filterRowClass } from '../../utils/filterStyles';
 import type { ManagerialReport } from '@geogestor/contracts';
 import {
   ArrowClockwise,
@@ -667,9 +668,9 @@ export function Relatorios() {
           {isGeneratingPdf ? 'Preparando o arquivo PDF. Aguarde…' : ''}
         </p>
 
-        <section aria-label="Navegação e filtros dos relatórios" className="mb-6 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <ReportTabs value={reportType} onChange={setReportType} />
+        <section aria-label="Navegação e filtros dos relatórios" className="mb-6 min-w-0 space-y-2">
+          <ReportTabs value={reportType} onChange={setReportType} />
+          <div className={cn(filterBarClass, filterRowClass)}>
             <ReportPeriodMenu
               options={REPORT_PERIOD_OPTIONS}
               activeOption={activePeriodOption}
@@ -683,8 +684,8 @@ export function Relatorios() {
               onUpdateCustomDate={updateCustomDate}
               onClearCustomPeriod={clearFilters}
             />
+            <p className="self-center text-xs text-text-secondary">Exibindo dados de {REPORT_PERIOD_OPTIONS.find((option) => option.id === activePeriodOption)?.label.toLocaleLowerCase('pt-BR') ?? 'todo o histórico'}.</p>
           </div>
-          <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Exibindo dados de {REPORT_PERIOD_OPTIONS.find((option) => option.id === activePeriodOption)?.label.toLocaleLowerCase('pt-BR') ?? 'todo o histórico'}.</p>
         </section>
       </div>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import {
   CalendarBlank,
   CaretDown,
@@ -7,26 +7,10 @@ import {
 } from '@phosphor-icons/react';
 import { cn } from '../../utils/cn';
 import { geoFieldClass } from '../../utils/geoTheme';
+import { datePickerTriggerClass } from '../../components/form-controls/DatePickerField';
 import { PopoverSurface } from '../../components/form-controls/PopoverSurface';
 import { FormSelect } from '../../components/Form';
 import { appointmentTypes } from './calendarPresentation';
-
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function toDateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateKey(value: string) {
-  if (!DATE_PATTERN.test(value)) return null;
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
-}
 
 function capitalize(value: string) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
@@ -107,20 +91,20 @@ export function MonthYearPicker({ id, value, onChange, className }: MonthYearPic
           if (!open) setViewYear(selectedYear);
           setOpen((current) => !current);
         }}
-        className="geo-field-surface geo-focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--control-radius)] border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition-[background-color,border-color,color,box-shadow] hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-400/10 dark:hover:text-indigo-100"
+        className={cn(geoFieldClass, datePickerTriggerClass, 'min-w-0')}
       >
-        <CalendarBlank aria-hidden="true" weight="duotone" className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+        <CalendarBlank aria-hidden="true" weight="duotone" className="h-4 w-4 shrink-0 text-brand-primary-600 dark:text-brand-primary-300" />
         <span className="min-w-0 truncate">{selectedLabel}</span>
-        <CaretDown aria-hidden="true" weight="bold" className={cn('ml-auto h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-150', open && 'rotate-180')} />
+        <CaretDown aria-hidden="true" weight="bold" className={cn('ml-auto h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-180')} />
       </button>
 
       <PopoverSurface ref={popoverRef} open={open} anchorRef={triggerRef} id={popoverId} role="dialog" ariaLabel="Escolher mês e ano" minWidth={304} maxWidth={320} maxHeight={420} className="calendar-control-popover p-3">
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={() => setViewYear((year) => year - 1)} aria-label="Ano anterior" className="geo-focus-ring flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-brand-surface-subtle hover:text-indigo-700 dark:text-zinc-300 dark:hover:text-indigo-200">
+            <button type="button" onClick={() => setViewYear((year) => year - 1)} aria-label="Ano anterior" className="geo-popover-icon-button">
               <CaretLeft aria-hidden="true" weight="bold" className="h-4 w-4" />
             </button>
             <strong className="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100">{viewYear}</strong>
-            <button type="button" onClick={() => setViewYear((year) => year + 1)} aria-label="Próximo ano" className="geo-focus-ring flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-brand-surface-subtle hover:text-indigo-700 dark:text-zinc-300 dark:hover:text-indigo-200">
+            <button type="button" onClick={() => setViewYear((year) => year + 1)} aria-label="Próximo ano" className="geo-popover-icon-button">
               <CaretRight aria-hidden="true" weight="bold" className="h-4 w-4" />
             </button>
           </div>
@@ -134,10 +118,7 @@ export function MonthYearPicker({ id, value, onChange, className }: MonthYearPic
                   aria-label={`${item.long} de ${viewYear}`}
                   aria-pressed={selected}
                   onClick={() => selectMonth(viewYear, item.month)}
-                  className={cn(
-                    'geo-focus-ring min-h-11 rounded-lg px-2 text-xs font-semibold transition-[background-color,color,border-color] hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-400/10 dark:hover:text-indigo-100',
-                    selected ? 'bg-indigo-600 text-white hover:bg-indigo-600 hover:text-white dark:bg-indigo-400 dark:text-indigo-950' : 'text-zinc-600 dark:text-zinc-300'
-                  )}
+                  className={cn('geo-calendar-month', selected && 'geo-calendar-month-selected')}
                 >
                   {item.short}
                 </button>
@@ -147,205 +128,6 @@ export function MonthYearPicker({ id, value, onChange, className }: MonthYearPic
           <button type="button" onClick={() => selectMonth(new Date().getFullYear(), new Date().getMonth())} className="geo-focus-ring mt-2 min-h-11 w-full rounded-lg border border-brand-border text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-200 dark:hover:bg-indigo-400/10">
             Ir para o mês atual
           </button>
-      </PopoverSurface>
-    </div>
-  );
-}
-
-interface CalendarDatePickerProps {
-  id: string;
-  name: string;
-  value: string;
-  onChange: (dateKey: string) => void;
-  eventDates?: Set<string>;
-  invalid?: boolean;
-  describedBy?: string;
-}
-
-export function CalendarDatePicker({ id, name, value, onChange, eventDates = new Set(), invalid, describedBy }: CalendarDatePickerProps) {
-  const selectedDate = parseDateKey(value);
-  const [open, setOpen] = useState(false);
-  const [viewMonth, setViewMonth] = useState(() => selectedDate ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1) : new Date());
-  const [showMonths, setShowMonths] = useState(false);
-  const [focusedDateKey, setFocusedDateKey] = useState(value || toDateKey(new Date()));
-  const pendingDateFocus = useRef(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [datePortalContainer, setDatePortalContainer] = useState<HTMLElement | null>(null);
-  const attachDateTrigger = useCallback((node: HTMLButtonElement | null) => {
-    triggerRef.current = node;
-    setDatePortalContainer(node?.closest<HTMLElement>('[role="dialog"]') ?? null);
-  }, []);
-  const selectedDayRef = useRef<HTMLButtonElement>(null);
-  const dateGridRef = useRef<HTMLDivElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const popoverId = useId();
-  usePopoverDismiss(open, setOpen, containerRef, triggerRef, popoverRef);
-
-  const focusDate = (day: HTMLButtonElement | null | undefined) => {
-    const grid = dateGridRef.current;
-    if (!day || !grid) return;
-    day.focus({ preventScroll: true });
-    const target = day.getBoundingClientRect(), bounds = grid.getBoundingClientRect();
-    if (target.top < bounds.top + 3) grid.scrollTop += target.top - bounds.top - 3;
-    else if (target.bottom > bounds.bottom - 3) grid.scrollTop += target.bottom - bounds.bottom + 3;
-  };
-
-  useLayoutEffect(() => {
-    if (!pendingDateFocus.current) return;
-    pendingDateFocus.current = false;
-    focusDate(popoverRef.current?.querySelector<HTMLButtonElement>(`[data-calendar-date="${focusedDateKey}"]`));
-  },[focusedDateKey,viewMonth]);
-
-  useEffect(() => {
-    if (!open || showMonths) return;
-    const frame = window.requestAnimationFrame(() => focusDate(popoverRef.current?.querySelector<HTMLButtonElement>('[data-calendar-date][tabindex="0"]') ?? selectedDayRef.current));
-    return () => window.cancelAnimationFrame(frame);
-  }, [open, showMonths]);
-
-  const cells = useMemo(() => {
-    const first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
-    const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
-    const daysInMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
-    const visibleCellCount = Math.ceil((first.getDay() + daysInMonth) / 7) * 7;
-    return Array.from({ length: visibleCellCount }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index));
-  }, [viewMonth]);
-  const monthLabel = capitalize(new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(viewMonth));
-  const valueLabel = selectedDate
-    ? new Intl.DateTimeFormat('pt-BR').format(selectedDate)
-    : 'Selecionar data';
-  const todayKey = toDateKey(new Date());
-  const focusableDay = cells.some(date => toDateKey(date) === focusedDateKey) ? focusedDateKey : toDateKey(new Date(viewMonth.getFullYear(),viewMonth.getMonth(),1));
-  const handleDateKeyDown = (event: KeyboardEvent<HTMLButtonElement>, date: Date) => {
-    let next = new Date(date);
-    const offsets: Record<string, number> = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-date.getDay(),End:6-date.getDay()};
-    if (event.key in offsets) next.setDate(date.getDate()+offsets[event.key]);
-    else if (event.key === 'PageUp' || event.key === 'PageDown') {
-      const month = new Date(date.getFullYear(),date.getMonth()+(event.key === 'PageDown' ? 1 : -1),1);
-      next = new Date(month.getFullYear(),month.getMonth(),Math.min(date.getDate(),new Date(month.getFullYear(),month.getMonth()+1,0).getDate()));
-    } else return;
-    event.preventDefault();
-    const key = toDateKey(next);
-    pendingDateFocus.current = true;
-    setFocusedDateKey(key);
-    if(next.getMonth() !== viewMonth.getMonth() || next.getFullYear() !== viewMonth.getFullYear())setViewMonth(new Date(next.getFullYear(),next.getMonth(),1));
-  };
-
-  const chooseDate = (date: Date) => {
-    onChange(toDateKey(date));
-    setOpen(false);
-    setShowMonths(false);
-    window.requestAnimationFrame(() => triggerRef.current?.focus());
-  };
-
-  return (
-    <div ref={containerRef} className="relative min-w-0" onKeyDown={event => {
-      if (!open || event.key !== 'Tab' || !popoverRef.current?.contains(event.target as Node)) return;
-      const controls = Array.from(popoverRef.current.querySelectorAll<HTMLButtonElement>('button:not([disabled])')).filter(button => button.tabIndex >= 0 && button.getClientRects().length);
-      const first = controls[0], last = controls.at(-1);
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    }}>
-      <input type="hidden" name={name} value={value} />
-      <button
-        ref={attachDateTrigger}
-        id={id}
-        type="button"
-        aria-expanded={open}
-        aria-controls={popoverId}
-        aria-haspopup="dialog"
-        aria-invalid={invalid}
-        aria-describedby={describedBy}
-        onClick={() => {
-          if (!open && selectedDate) {setViewMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));setFocusedDateKey(value);}
-          setOpen((current) => !current);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            if(selectedDate){setViewMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));setFocusedDateKey(value);}
-            setOpen(true);
-          }
-        }}
-        className={cn(geoFieldClass, 'flex h-12 w-full items-center px-4 text-left text-sm font-semibold tabular-nums')}
-      >
-        <span className={cn('min-w-0 flex-1 truncate', selectedDate ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400')}>{valueLabel}</span>
-        <CaretDown aria-hidden="true" weight="bold" className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-150', open && 'rotate-180')} />
-      </button>
-
-      <PopoverSurface ref={popoverRef} open={open} anchorRef={triggerRef} portalContainer={datePortalContainer} id={popoverId} role="dialog" ariaLabel="Selecionar data do compromisso" minWidth={304} maxWidth={336} maxHeight={520} minimumHeight={400} className="calendar-control-popover flex flex-col p-3">
-          <div className="flex shrink-0 items-center justify-between gap-2">
-            <button type="button" onClick={() => setViewMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Mês anterior" className="geo-focus-ring flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-brand-surface-subtle hover:text-indigo-700 dark:text-zinc-300 dark:hover:text-indigo-200">
-              <CaretLeft aria-hidden="true" weight="bold" className="h-4 w-4" />
-            </button>
-            <button type="button" onClick={() => setShowMonths((current) => !current)} aria-expanded={showMonths} className="geo-focus-ring min-h-11 rounded-lg px-3 text-sm font-bold text-zinc-900 hover:bg-brand-surface-subtle dark:text-zinc-100">
-              {monthLabel}
-            </button>
-            <button type="button" onClick={() => setViewMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Próximo mês" className="geo-focus-ring flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-brand-surface-subtle hover:text-indigo-700 dark:text-zinc-300 dark:hover:text-indigo-200">
-              <CaretRight aria-hidden="true" weight="bold" className="h-4 w-4" />
-            </button>
-          </div>
-
-          {showMonths ? (
-            <div className="mt-2 grid min-h-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain">
-              {Array.from({ length: 12 }, (_, month) => {
-                const label = capitalize(new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(new Date(2024, month, 1)).replace('.', ''));
-                return (
-                  <button key={month} type="button" onClick={() => { setViewMonth(new Date(viewMonth.getFullYear(), month, 1)); setShowMonths(false); }} className={cn('geo-focus-ring min-h-11 rounded-lg text-xs font-semibold hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-400/10 dark:hover:text-indigo-100', month === viewMonth.getMonth() ? 'bg-indigo-600 text-white hover:bg-indigo-600 hover:text-white dark:bg-indigo-400 dark:text-indigo-950' : 'text-zinc-600 dark:text-zinc-300')}>
-                    {label}
-                  </button>
-                );
-              })}
-              <button type="button" onClick={() => setViewMonth((month) => new Date(month.getFullYear() - 1, month.getMonth(), 1))} className="geo-focus-ring col-span-1 min-h-11 rounded-lg border border-brand-border text-xs font-semibold text-zinc-600 hover:bg-brand-surface-subtle dark:text-zinc-300">{viewMonth.getFullYear() - 1}</button>
-              <span className="flex min-h-11 items-center justify-center text-xs font-bold tabular-nums text-zinc-900 dark:text-zinc-100">{viewMonth.getFullYear()}</span>
-              <button type="button" onClick={() => setViewMonth((month) => new Date(month.getFullYear() + 1, month.getMonth(), 1))} className="geo-focus-ring col-span-1 min-h-11 rounded-lg border border-brand-border text-xs font-semibold text-zinc-600 hover:bg-brand-surface-subtle dark:text-zinc-300">{viewMonth.getFullYear() + 1}</button>
-            </div>
-          ) : (
-            <>
-              <div className="mt-2 grid shrink-0 grid-cols-7 gap-1" aria-hidden="true">
-                {WEEKDAYS.map((weekday) => <span key={weekday} className="py-1 text-center text-[10px] font-bold uppercase text-zinc-400">{weekday}</span>)}
-              </div>
-              <div ref={dateGridRef} className="-mx-1 grid min-h-0 grid-cols-7 gap-1 overflow-y-auto overscroll-contain p-1">
-                {cells.map((date) => {
-                  const key = toDateKey(date);
-                  const selected = key === value;
-                  const today = key === todayKey;
-                  const outside = date.getMonth() !== viewMonth.getMonth();
-                  const hasEvents = eventDates.has(key);
-                  return (
-                    <button
-                      key={key}
-                      ref={selected ? selectedDayRef : undefined}
-                      type="button"
-                      data-calendar-date={key}
-                      tabIndex={key === focusableDay ? 0 : -1}
-                      onFocus={() => setFocusedDateKey(key)}
-                      onKeyDown={event => handleDateKeyDown(event,date)}
-                      aria-label={`${new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)}${hasEvents ? ', com eventos' : ''}`}
-                      aria-current={today ? 'date' : undefined}
-                      aria-pressed={selected}
-                      onClick={() => chooseDate(date)}
-                      className={cn(
-                        'geo-focus-ring relative flex aspect-square min-h-10 items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-[background-color,color,border-color]',
-                        selected
-                          ? 'bg-indigo-600 text-white dark:bg-indigo-400 dark:text-indigo-950'
-                          : today
-                            ? 'border border-indigo-400 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-300/50 dark:text-indigo-200 dark:hover:bg-indigo-400/10'
-                            : 'text-zinc-700 hover:bg-indigo-50 hover:text-indigo-700 dark:text-zinc-200 dark:hover:bg-indigo-400/10 dark:hover:text-indigo-100',
-                        outside && !selected && 'text-zinc-400 dark:text-zinc-600'
-                      )}
-                    >
-                      {date.getDate()}
-                      {hasEvents && <span aria-hidden="true" className={cn('absolute bottom-1 h-1 w-1 rounded-full', selected ? 'bg-white dark:bg-indigo-950' : 'bg-emerald-500')} />}
-                    </button>
-                  );
-                })}
-              </div>
-              <button type="button" onClick={() => chooseDate(new Date())} className="geo-focus-ring mt-2 min-h-11 w-full shrink-0 rounded-lg border border-brand-border text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-200 dark:hover:bg-indigo-400/10">
-                Hoje
-              </button>
-            </>
-          )}
       </PopoverSurface>
     </div>
   );

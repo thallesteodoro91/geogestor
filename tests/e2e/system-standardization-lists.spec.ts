@@ -29,7 +29,7 @@ async function shot(page:Page,name:string){await fs.mkdir(out,{recursive:true});
 
 test('listas de todos os menus: página, intervalo, foco, URL e busca sem deslocamento indevido',async({page})=>{
  await prepare(page);const root=process.env.GEOGESTOR_E2E_ROOT!;const req=createRequire(path.resolve('apps/api/package.json')),db=req('@libsql/client').createClient({url:`file:${path.join(root,'geogestor.db')}`});const uuid=(kind:number,i:number)=>`${String(kind).repeat(8)}-7777-4777-8777-${String(i).padStart(12,'0')}`;const statements:any[]=[];
- for(let i=0;i<105;i++)statements.push({sql:"insert or ignore into clientes (id,nome,tipo_pessoa,situacao,created_at) values (?,?,'PF','Ativo','2026-10-01 10:00:00')",args:[uuid(1,i),'EXEMPLO FICTÍCIO — Cliente volume '+i]});
+ for(let i=0;i<305;i++)statements.push({sql:"insert or ignore into clientes (id,nome,tipo_pessoa,situacao,created_at) values (?,?,'PF','Ativo','2026-10-01 10:00:00')",args:[uuid(1,i),'EXEMPLO FICTÍCIO — Cliente volume '+i]});
  for(let i=0;i<105;i++)statements.push({sql:"insert or ignore into tarefas (id,projeto_id,titulo,status,prioridade,created_at) values (?,?,?,'A Fazer','Média','2026-10-01 10:00:00')",args:[uuid(2,i),ids.project,'EXEMPLO FICTÍCIO — Tarefa volume '+i]});
  for(let i=0;i<30;i++){
   statements.push({sql:"insert or ignore into propriedades (id,cliente_id,nome,area_ha) values (?,?,?,1)",args:[uuid(3,i),ids.client,'EXEMPLO FICTÍCIO — Propriedade volume '+i]});
@@ -43,6 +43,61 @@ test('listas de todos os menus: página, intervalo, foco, URL e busca sem desloc
  for(let i=0;i<60;i++)statements.push({sql:"insert or ignore into audit_logs (id,action,entity,new_data) values (?,'INSERT','Cliente',?)",args:[uuid(9,i),JSON.stringify({nome:'EXEMPLO FICTÍCIO — Registro volume '+i})]});
  try{await db.batch(statements,'write');}finally{db.close();}
  const cases=[['Clientes','/clientes?extra=preservado','Paginação de clientes'],['Projetos','/projetos?visualizacao=lista&extra=preservado','Paginação de projetos'],['Ambiental','/ambiental?extra=preservado','Paginação das demandas'],['Licenças','/ambiental?tab=licenciamento&extra=preservado','Paginação das licenças'],['Despesas','/financeiro?tab=pagar&extra=preservado','Paginação de despesas'],['Recebíveis','/financeiro?tab=faturas&extra=preservado','Paginação de contas a receber'],['Tarefas','/tarefas?extra=preservado','Paginação de tarefas'],['Propriedades','/propriedades?extra=preservado','Paginação de propriedades'],['Auditoria','/audit-logs?extra=preservado','Paginação dos logs']];const records=[];
- for(const [name,route,navName]of cases){await visit(page,route);const nav=page.getByRole('navigation',{name:navName,exact:true});await expect(nav).toBeVisible();const next=nav.getByRole('button',{name:/Próxima/});await next.focus();await next.press('Enter');const anchor=page.locator('p[tabindex="-1"]:visible');await expect(anchor).toBeFocused();await expect(anchor).toContainText('Página 2');await expect(page).toHaveURL(/extra=preservado/);const value=await anchor.textContent(),box=await anchor.boundingBox();expect(box!.y).toBeGreaterThanOrEqual(0);expect(box!.y).toBeLessThan(500);await shot(page,'paginacao-'+name);const current=page.url().replace(origin,'');await visit(page,current);await expect(page.locator('p[tabindex="-1"]:visible')).toContainText('Página 2');const search=page.locator('main input:not([type=hidden]):not([type=checkbox]):visible').first();if(await search.count()){await search.fill('EXEMPLO');await expect(search).toBeFocused();}records.push({name,url:current,summary:value,top:box!.y});}
+ for (const [name, route, navName] of cases) {
+   await test.step(name, async () => {
+     await visit(page, route);
+     const nav = page.getByRole('navigation', { name: navName, exact: true });
+     const next = nav.getByRole('button', { name: /Próxima/ });
+     await expect(next).toBeEnabled();
+     await next.focus();
+     await next.press('Enter');
+     const anchor = page.locator('p[tabindex="-1"]:visible');
+     await expect(anchor).toBeFocused();
+     await expect(anchor).toContainText('Página 2');
+     await expect(page).toHaveURL(/extra=preservado/);
+     const value = await anchor.textContent();
+     const box = await anchor.boundingBox();
+     expect(box!.y).toBeGreaterThanOrEqual(0);
+     expect(box!.y).toBeLessThan(500);
+     await shot(page, 'paginacao-' + name);
+
+     const current = page.url().replace(origin, '');
+     await visit(page, current);
+     await expect(anchor).toContainText('Página 2');
+     const search = page.locator('main input:not([type=hidden]):not([type=checkbox]):visible').first();
+     if (await search.count()) {
+       await search.fill('EXEMPLO');
+       await expect(search).toBeFocused();
+     }
+     records.push({ name, url: current, summary: value, top: box!.y });
+   });
+ }
+ await visit(page, '/clientes?extra=preservado');
+ const clientsPager = page.getByRole('navigation', { name: 'Paginação de clientes', exact: true });
+ await expect(clientsPager.getByRole('button', { name: 'Página anterior', exact: true })).toBeDisabled();
+ await expect(clientsPager.getByRole('button', { name: 'Página 1', exact: true })).toHaveAttribute('aria-current', 'page');
+ await expect(clientsPager.getByRole('button', { name: 'Página 2', exact: true })).toHaveCSS('height', '44px');
+ await clientsPager.getByRole('button', { name: 'Página 11', exact: true }).click();
+ await expect(clientsPager.getByRole('button', { name: 'Página 11', exact: true })).toHaveAttribute('aria-current', 'page');
+ await expect(clientsPager.getByRole('button', { name: 'Próxima página', exact: true })).toBeDisabled();
+ await expect(clientsPager.locator('li[aria-hidden="true"]')).toHaveText('…');
+ await expect(page.locator('p[tabindex="-1"]:visible')).toBeFocused();
+ await expect(page).toHaveURL(/extra=preservado/);
+ await page.setViewportSize({ width: 360, height: 800 });
+ await expect(clientsPager.getByRole('button', { name: 'Página 11', exact: true })).toBeVisible();
+ expect(await clientsPager.evaluate((nav) => nav.scrollWidth)).toBeLessThanOrEqual(await clientsPager.evaluate((nav) => nav.clientWidth));
+ await page.setViewportSize({ width: 1120, height: 680 });
+
+ await visit(page, '/projetos?visualizacao=lista&pagina=2&extra=preservado');
+ const projectsPager = page.getByRole('navigation', { name: 'Paginação de projetos', exact: true });
+ const pageSizeSelect = projectsPager.getByRole('combobox', { name: 'Projetos por página' });
+ await expect(pageSizeSelect).toHaveCSS('height', '44px');
+ await pageSizeSelect.click();
+ await page.getByRole('option', { name: '48 por página', exact: true }).click();
+ await expect(page).toHaveURL(/porPagina=48/);
+ await expect(page).not.toHaveURL(/pagina=2/);
+ await expect(page).toHaveURL(/extra=preservado/);
+ await expect(projectsPager.getByRole('button', { name: 'Página 1', exact: true })).toHaveAttribute('aria-current', 'page');
+ await expect(projectsPager.locator('li[aria-hidden="true"]')).toHaveCount(0);
  await fs.writeFile(path.join(out,'paginacao-todos-menus.json'),JSON.stringify(records,null,2));
 });

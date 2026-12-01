@@ -31,6 +31,8 @@ test('componente em áreas equivalentes a 200%: dias, comandos, mouse, teclado, 
       await page.evaluate(theme => document.documentElement.classList.toggle('dark', theme === 'dark'), theme);
       await page.getByRole('button', { name: 'Abrir formulário fictício', exact: true }).click();
       const form = page.getByRole('dialog', { name: 'EXEMPLO FICTÍCIO — Formulário', exact: true }); await expect(form).toHaveCSS('opacity', '1');
+      await expect(page.locator('#fixture-empty')).toHaveText('DD/MM/AAAA');
+      await expect(page.locator('#fixture-stored')).toHaveCSS('height', '44px');
       const open = async (id: string) => { const trigger = page.locator('#fixture-' + id); await trigger.scrollIntoViewIfNeeded(); await trigger.click(); const popup = page.getByRole('dialog', { name: 'Selecionar data', exact: true }); await expect(popup).toBeVisible(); await expectCalendarCommands(popup); return popup; };
       let popup = await open('stored');
       await expect(popup.getByRole('gridcell')).toHaveCount(42);

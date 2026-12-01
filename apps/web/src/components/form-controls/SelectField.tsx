@@ -1,5 +1,6 @@
+import { SearchField } from '../SearchField';
 import { Children, isValidElement, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes } from 'react';
-import { CaretDown, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CaretDown, Check, X } from '@phosphor-icons/react';
 import { cn } from '../../utils/cn';
 import { geoFieldClass } from '../../utils/geoTheme';
 import { PopoverSurface } from './PopoverSurface';
@@ -210,16 +211,15 @@ export function SelectField({
           <div className="border-b border-brand-border p-2">
             <label className="relative block">
               <span className="sr-only">Pesquisar opções</span>
-              <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <input
+
+              <SearchField
                 ref={searchRef}
-                type="search"
                 value={query}
                 onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }}
                 onKeyDown={handleNavigation}
                 placeholder={searchPlaceholder}
                 autoComplete="off"
-                className={cn(geoFieldClass, 'h-8 w-full pl-8 pr-8 text-sm')}
+                className="pr-12 [&::-webkit-search-cancel-button]:appearance-none"
               />
               {query && <button type="button" onClick={() => { setQuery(''); searchRef.current?.focus(); }} aria-label="Limpar pesquisa" className="geo-focus-ring absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 hover:bg-brand-surface-subtle hover:text-zinc-700 dark:hover:text-zinc-100"><X aria-hidden="true" size={15} /></button>}
             </label>

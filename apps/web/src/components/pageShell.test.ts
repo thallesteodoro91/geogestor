@@ -24,7 +24,7 @@ test('ações de cabeçalho e filtros usam as alturas canônicas', () => {
 
   assert.match(actions, /headerPrimaryActionButtonClass[\s\S]*h-11 min-h-11/);
   assert.match(actions, /headerPrimaryActionIconClass[\s\S]*h-5 w-5/);
-  assert.match(filters, /filterControlClass[\s\S]*h-10 min-h-10/);
+  assert.match(filters, /filterControlClass[\s\S]*h-11 min-h-11/);
   assert.match(navigation, /h-\[52px\] min-h-\[52px\]/);
 });
 

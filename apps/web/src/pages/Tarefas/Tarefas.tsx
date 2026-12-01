@@ -1,3 +1,4 @@
+import { ListPagination } from '../../components/ListPagination';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,16 +15,12 @@ import { DatePickerField, FormError, FormFooter, FormSection, FormSelect } from 
 
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DropResult } from '@hello-pangea/dnd';
-import { ArrowCounterClockwise, CheckCircle, DotsSixVertical, PencilSimple, Plus, Trash, BookmarkSimple, Calendar, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CheckCircle, DotsSixVertical, PencilSimple, Plus, Trash, BookmarkSimple, Calendar, Funnel } from '@phosphor-icons/react';
 import { cn } from '../../utils/cn';
 import { headerPrimaryActionButtonClass, headerPrimaryActionIconClass, primaryActionButtonClass, primarySubmitButtonClass } from '../../utils/actionStyles';
 import { CustomSelect } from '../../components/CustomSelect';
-import {
-  filterBarClass,
-  filterClearButtonClass,
-  filterControlClass,
-  filterSearchInputClass
-} from '../../utils/filterStyles';
+import { filterBarClass, filterClearButtonClass, filterControlClass, filterActionClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
 import { APP_QUERY_KEYS, type Tarefa } from '@geogestor/contracts';
 import { apiClient, apiFetch } from '../../services/apiClient';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -409,25 +406,23 @@ export function Tarefas() {
         navigation={<ModuleNavigation module="agenda" className="mb-0" />}
       />
 
-      <div className={cn('mb-6', filterBarClass)}>
-        <div className="grid grid-cols-1 items-center gap-2.5 lg:grid-cols-[minmax(260px,1.4fr)_repeat(2,minmax(160px,0.7fr))_auto_auto]">
-          <div className="relative">
+      <section aria-label="Busca e filtros de tarefas" className={cn('mb-6', filterBarClass)}>
+        <div className={filterRowClass}>
+          <div className={filterSearchSlotClass}>
             <label htmlFor="task-search" className="sr-only">Buscar tarefas</label>
-            <MagnifyingGlass aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
+            <SearchField
               id="task-search"
               name="task-search"
-              type="search"
               autoComplete="off"
               value={searchTerm}
               onChange={(event) => { setSearchTerm(event.target.value); setPage(1); }}
               placeholder="Buscar por tarefa, projeto, cliente ou descrição…"
-              className={filterSearchInputClass}
             />
           </div>
           <RemoteCombobox<ProjectOption>
             id="task-project-filter"
             name="projectFilter"
+            density="form"
             endpoint="/api/projetos/options"
             value={selectedProjeto === 'all' ? '' : selectedProjeto}
             onChange={(value) => { setSelectedProjeto(value || 'all'); setPage(1); }}
@@ -447,7 +442,7 @@ export function Tarefas() {
             aria-expanded={advancedFiltersOpen}
             aria-controls="task-advanced-filters"
             onClick={() => setAdvancedFiltersOpen((current) => !current)}
-            className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-3 text-sm"
+            className={filterActionClass}
           >
             <Funnel aria-hidden="true" className="h-4 w-4" />
             Filtros
@@ -471,7 +466,7 @@ export function Tarefas() {
           )}
         </div>
         {advancedFiltersOpen && (
-          <div id="task-advanced-filters" className="mt-4 grid gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800 sm:grid-cols-2">
+          <div id="task-advanced-filters" className="mt-2 grid gap-2 border-t border-brand-border pt-2 sm:grid-cols-2">
             <label className="space-y-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
               <span>Prazo inicial</span>
               <DatePickerField
@@ -500,7 +495,7 @@ export function Tarefas() {
             {statusTotals.outros} {statusTotals.outros === 1 ? 'tarefa possui' : 'tarefas possuem'} status legado. Para impedir perda silenciosa, {statusTotals.outros === 1 ? 'ela foi exibida' : 'elas foram exibidas'} em “A Fazer” com identificação própria.
           </p>
         )}
-      </div>
+      </section>
 
       {/* Kanban Board Columns */}
       {tasksError && (
@@ -700,11 +695,7 @@ export function Tarefas() {
       )}
 
       {totalPages > 1 && (
-        <nav aria-label="Paginação de tarefas" className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-          <button type="button" disabled={page <= 1} onClick={() => changePage(Math.max(1, page - 1))} className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50">Anterior</button>
-          <p className="text-sm font-medium text-zinc-600 tabular-nums dark:text-zinc-300">Página {page} de {totalPages}</p>
-          <button type="button" disabled={page >= totalPages} onClick={() => changePage(Math.min(totalPages, page + 1))} className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50">Próxima</button>
-        </nav>
+        <ListPagination label="Paginação de tarefas" page={page} totalPages={totalPages} onPageChange={changePage} busy={loadingTasks} />
       )}
 
       {/* Modal Nova Tarefa */}

@@ -36,4 +36,5 @@ export interface ParsedGeospatialLayer {
 export interface GeospatialProcessOptions {
   sourceCrs?: string;
   axisOrder?: 'longitude-latitude' | 'latitude-longitude';
+  expectedClientMapLayerIds?: string[];
 }

@@ -1,3 +1,5 @@
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { APP_ROUTES, appLinks } from '@geogestor/contracts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -28,18 +30,12 @@ import {
   secondarySmallActionButtonClass,
 } from '../../utils/actionStyles';
 import { geoFieldClass } from '../../utils/geoTheme';
-import {
-  localNavigationBarClass,
-  localNavigationButtonClass,
-  localNavigationIconClass,
-} from '../../utils/localNavigationStyles';
+import { localNavigationBarClass, localNavigationButtonClass, localNavigationIconClass, localNavigationItemsClass } from '../../utils/localNavigationStyles';
 import { ProjectFormModal } from './ProjectFormModal';
 import { resolveProjectFormCopy, type ProjectModalContext, type ProjectModalTab } from './projectForm';
 
 import { CustomSelect } from '../../components/CustomSelect';
-import {
-  filterSearchInputClass
-} from '../../utils/filterStyles';
+import { filterActionClass, filterBarClass, filterClearButtonClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
 import editIcon from '../../assets/magnific-icons/writing_3215063.svg';
 import pdfIcon from '../../assets/magnific-icons/notes_8079875.svg';
 import windowsIcon from '../../assets/magnific-icons/laptop_5938907.svg';
@@ -850,8 +846,6 @@ export function ListagemProjetos() {
   const rangeStart = totalProjetos === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = Math.min(page * pageSize, totalProjetos);
   const totalPages = projectPage?.totalPages || 1;
-  const paginationStart = Math.max(1, Math.min(page - 2, totalPages - 4));
-  const paginationPages = Array.from({ length: Math.min(5, totalPages) }, (_, index) => paginationStart + index);
   const filteredProjectsLabel = totalProjetos === 0
     ? 'Nenhum projeto exibido'
     : `Exibindo ${numberFormatter.format(rangeStart)}–${numberFormatter.format(rangeEnd)} de ${numberFormatter.format(totalProjetos)} ${totalProjetos === 1 ? 'projeto' : 'projetos'}`;
@@ -1069,7 +1063,7 @@ export function ListagemProjetos() {
         }
         navigation={
           <nav ref={viewNavigationRef} aria-label="Selecionar visualização" className={localNavigationBarClass}>
-            <div role="tablist" aria-label="Formato da visualização dos projetos" className="grid w-full min-w-0 grid-cols-3 gap-1 lg:w-max lg:min-w-[32rem] lg:gap-3">
+            <div role="tablist" aria-label="Formato da visualização dos projetos" className={localNavigationItemsClass}>
               {projectViewTabs.map((tab, index) => {
                 const selected = viewMode === tab.mode;
                 const tone = tab.mode === 'operacional' ? 'finance' : tab.mode === 'grid' ? 'field' : 'system';
@@ -1091,9 +1085,9 @@ export function ListagemProjetos() {
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setViewMode(tab.mode)}
                     onKeyDown={(event) => handleViewTabKeyDown(event, index)}
-                    className={localNavigationButtonClass(selected, tone, 'w-full min-w-0 justify-center gap-1 px-1.5 text-xs sm:px-1.5 lg:justify-start lg:gap-2 lg:px-6 lg:text-sm')}
+                    className={localNavigationButtonClass(selected, tone, 'px-3 sm:px-6')}
                   >
-                    <span aria-hidden="true" className={localNavigationIconClass(selected, tone, 'h-5 w-5 overflow-hidden rounded-md bg-transparent p-0 lg:h-8 lg:w-8 lg:rounded-xl dark:bg-transparent')}>
+                    <span aria-hidden="true" className={localNavigationIconClass(selected, tone, 'overflow-hidden bg-transparent p-0 dark:bg-transparent')}>
                       {icon}
                     </span>
                     <span className="whitespace-nowrap">{tab.label}</span>
@@ -1152,55 +1146,51 @@ export function ListagemProjetos() {
                 </div>
               </section>
 
-              <section aria-label="Busca e filtros de projetos" className="geo-surface p-3 sm:px-4 sm:py-3">
-                <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
-                  <div className="relative min-w-0 flex-1">
-                    <label htmlFor="project-search" className="sr-only">Buscar projetos</label>
-                    <MagnifyingGlass aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                    <input ref={searchInputRef} id="project-search" name="busca-projetos" type="search" autoComplete="off" spellCheck={false} value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Buscar projeto, cliente, cidade, matrícula ou CAR…" className={cn(filterSearchInputClass, 'h-11 min-h-11 pr-12 [&::-webkit-search-cancel-button]:appearance-none')} />
-                    {searchTerm && (
-                      <button
-                        type="button"
-                        aria-label="Limpar busca"
-                        title="Limpar busca"
-                        onClick={clearSearchAndFocus}
-                        className="geo-focus-ring absolute right-0 top-0 flex h-11 w-11 touch-manipulation items-center justify-center rounded-r-lg text-zinc-500 transition-[background-color,color,transform] hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
-                      >
-                        <X aria-hidden="true" className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
+              <section aria-label="Busca e filtros de projetos" className={filterBarClass}>
+                <div className={filterRowClass}>
+                    <div className={cn(filterSearchSlotClass, 'relative')}>
+                      <label htmlFor="project-search" className="sr-only">Buscar projetos</label>
+                      <SearchField ref={searchInputRef} id="project-search" name="busca-projetos" autoComplete="off" spellCheck={false} value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Buscar projeto, cliente, cidade, matrícula ou CAR…" className="pr-12 [&::-webkit-search-cancel-button]:appearance-none" />
+                      {searchTerm && (
+                        <button
+                          type="button"
+                          aria-label="Limpar busca"
+                          title="Limpar busca"
+                          onClick={clearSearchAndFocus}
+                          className="geo-focus-ring absolute right-0 top-0 flex h-11 w-11 touch-manipulation items-center justify-center rounded-r-lg text-zinc-500 transition-[background-color,color,transform] hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+                        >
+                          <X aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   <button
                     type="button"
                     aria-expanded={filtersOpen}
                     aria-controls="project-filter-panel"
                     onClick={() => setFiltersOpen((open) => !open)}
-                    className="geo-button-base geo-button-secondary geo-focus-ring inline-flex min-h-11 shrink-0 items-center justify-center gap-2 px-4 text-sm"
+                    className={filterActionClass}
                   >
                     <FunnelSimple aria-hidden="true" className="h-4 w-4 shrink-0" />
                     <span>Filtros</span>
                     {activeSecondaryFilterCount > 0 && <span className="rounded-full bg-brand-primary-600 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">{activeSecondaryFilterCount}</span>}
                     <CaretDown aria-hidden="true" weight="bold" className={cn('h-4 w-4 shrink-0 transition-transform duration-150 motion-reduce:transition-none', filtersOpen && 'rotate-180')} />
                   </button>
-                  <CustomSelect id="project-sort" name="ordenacao-projetos" ariaLabel="Ordenar projetos" className="w-full min-w-0 lg:w-[250px]" buttonClassName="h-11 min-h-11 w-full" highlightActive={false} value={sortOrder} onChange={setSortOrder} placeholder="Ordenar projetos" options={[{ label: 'Atualizados recentemente', value: 'updated_desc' }, { label: 'Prazo mais próximo', value: 'deadline_asc' }, { label: 'Prazo mais distante', value: 'deadline_desc' }, { label: 'Nome: A–Z', value: 'name_asc' }, { label: 'Nome: Z–A', value: 'name_desc' }, { label: 'Cliente: A–Z', value: 'client_asc' }, { label: 'Status: A–Z', value: 'status_asc' }]} />
-                  <CustomSelect id="project-page-size" name="itens-por-pagina" ariaLabel="Projetos por página" className="w-full min-w-0 lg:w-[168px]" buttonClassName="h-11 min-h-11 w-full" highlightActive={false} value={String(pageSize)} onChange={setPageSize} placeholder="Projetos por página" options={[12, 24, 48].map((size) => ({ label: `${size} por página`, value: String(size) }))} />
-                  {hasProjectFilters && <button type="button" onClick={clearProjectFilters} className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 shrink-0 px-4 text-sm">Limpar</button>}
+                  <CustomSelect id="project-sort" name="ordenacao-projetos" ariaLabel="Ordenar projetos" className="min-w-[min(100%,13rem)] flex-[0_1_15.625rem]" buttonClassName="h-11 min-h-11 w-full" highlightActive={false} value={sortOrder} onChange={setSortOrder} placeholder="Ordenar projetos" options={[{ label: 'Atualizados recentemente', value: 'updated_desc' }, { label: 'Prazo mais próximo', value: 'deadline_asc' }, { label: 'Prazo mais distante', value: 'deadline_desc' }, { label: 'Nome: A–Z', value: 'name_asc' }, { label: 'Nome: Z–A', value: 'name_desc' }, { label: 'Cliente: A–Z', value: 'client_asc' }, { label: 'Status: A–Z', value: 'status_asc' }]} />
+                  {hasProjectFilters && <button type="button" onClick={clearProjectFilters} className={filterClearButtonClass}>Limpar</button>}
+                </div>
+                <div role="status" aria-live="polite" aria-atomic="true" className="mt-2 flex min-w-0 flex-wrap items-center gap-2 text-text-secondary">
+                  <p ref={resultsAnchor} tabIndex={-1} className="geo-focus-ring scroll-mt-28 text-xs font-semibold tabular-nums">{filteredProjectsLabel} · Página {projectPage?.page ?? page} de {totalPages}</p>
+                  {projectsRefreshing && <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-primary-700 dark:text-brand-primary-200"><span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-primary-200 border-t-brand-primary-600 motion-reduce:animate-none" />Atualizando…</span>}
                 </div>
 
                 {filtersOpen && (
-                  <motion.div id="project-filter-panel" initial={reduceMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={reduceMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }} className="mt-3 grid gap-3 border-t border-brand-border pt-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,0.7fr)_minmax(220px,0.7fr)_minmax(360px,1.4fr)]">
+                  <motion.div id="project-filter-panel" initial={reduceMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={reduceMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }} className="mt-2 grid gap-2 border-t border-brand-border pt-2 md:grid-cols-2 xl:grid-cols-[minmax(220px,0.7fr)_minmax(220px,0.7fr)_minmax(360px,1.4fr)]">
                     <label className="space-y-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300"><span>Status</span><CustomSelect id="project-status-filter" name="status-projeto" ariaLabel="Filtrar por status" className="w-full min-w-0" buttonClassName="h-11 min-h-11 w-full" value={statusFilter} onChange={setStatusFilter} placeholder="Todos os status" options={[{ label: 'Todos os status', value: 'Todos' }, ...projectStatuses.map((value) => ({ label: value, value }))]} /></label>
                     <label className="space-y-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300"><span>Tipo</span><CustomSelect id="project-type-filter" name="tipo-projeto" ariaLabel="Filtrar por tipo" className="w-full min-w-0" buttonClassName="h-11 min-h-11 w-full" value={tipoFilter} onChange={setTipoFilter} placeholder="Todos os tipos" options={[{ label: 'Todos os tipos', value: 'Todos' }, ...projectTypes.map((value) => ({ label: value, value }))]} /></label>
                     <div className="space-y-1.5 md:col-span-2 xl:col-span-1"><p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Período de início</p>{renderProjectDateFilters()}</div>
                   </motion.div>
                 )}
-                <div className="mt-2 flex min-w-0 flex-col gap-2 border-t border-brand-border pt-2 sm:flex-row sm:items-center sm:justify-between">
-                  {hasProjectFilters ? <div aria-label="Filtros ativos" className="flex min-w-0 flex-wrap items-center gap-2">{renderActiveFilterChips()}</div> : <span />}
-                  <div role="status" aria-live="polite" aria-atomic="true" className="flex min-h-8 shrink-0 items-center justify-end gap-3 text-right">
-                    <p ref={resultsAnchor} tabIndex={-1} className="geo-focus-ring scroll-mt-28 text-sm font-medium text-zinc-600 tabular-nums dark:text-zinc-300">{filteredProjectsLabel} · Página {projectPage?.page ?? page} de {totalPages}</p>
-                    {projectsRefreshing && <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-primary-700 dark:text-brand-primary-200"><span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-primary-200 border-t-brand-primary-600 motion-reduce:animate-none" />Atualizando…</span>}
-                  </div>
-                </div>
+                {hasProjectFilters && <div aria-label="Filtros ativos" className="mt-2 flex min-w-0 flex-wrap items-center gap-2 border-t border-brand-border pt-2">{renderActiveFilterChips()}</div>}
                 <div className="sr-only" aria-live="polite" aria-atomic="true">
                   {activeFilterCount === 0 ? 'Nenhum filtro ativo.' : `${activeFilterCount} ${activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos'}.`} {filteredProjectsLabel}.
                 </div>
@@ -1655,25 +1645,29 @@ export function ListagemProjetos() {
         </>
       )}
 
-      {!loading && !pageError && (viewMode === 'list' || viewMode === 'grid') && totalPages > 1 && (
-        <nav aria-label="Paginação de projetos" className="mt-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3 sm:flex-row dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-sm font-medium text-zinc-600 tabular-nums dark:text-zinc-300">{filteredProjectsLabel}</p>
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            <button type="button" disabled={page <= 1 || projectsRefreshing} onClick={() => changePage(page - 1)} className={cn(secondarySmallActionButtonClass, 'min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50')}>Anterior</button>
-            {paginationPages.map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                disabled={projectsRefreshing}
-                aria-label={`Ir para a página ${pageNumber}`}
-                aria-current={pageNumber === page ? 'page' : undefined}
-                onClick={() => changePage(pageNumber)}
-                className={cn('geo-focus-ring min-h-11 min-w-11 rounded-lg px-3 text-sm font-semibold tabular-nums disabled:cursor-wait disabled:pointer-events-none', pageNumber === page ? 'bg-brand-primary-600 text-white' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800')}
-              >{pageNumber}</button>
-            ))}
-            <button type="button" disabled={page >= totalPages || projectsRefreshing} onClick={() => changePage(page + 1)} className={cn(secondarySmallActionButtonClass, 'min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50')}>Próxima</button>
-          </div>
-        </nav>
+      {!loading && !pageError && (viewMode === 'list' || viewMode === 'grid') && hasRegisteredProjects && (
+        <ListPagination
+          label="Paginação de projetos"
+          page={page}
+          totalPages={totalPages}
+          onPageChange={changePage}
+          busy={projectsRefreshing}
+          summary={<p>{filteredProjectsLabel}</p>}
+          pageSizeControl={(
+            <FormSelect
+              id="project-page-size"
+              name="itens-por-pagina"
+              aria-label="Projetos por página"
+              density="form"
+              value={String(pageSize)}
+              onChange={(event) => setPageSize(event.target.value)}
+              wrapperClassName="min-w-0 w-[168px] max-w-full"
+              className="w-full"
+            >
+              {[12, 24, 48].map((size) => <option key={size} value={size}>{size} por página</option>)}
+            </FormSelect>
+          )}
+        />
       )}
 
       {/* Cadastro e edição de projetos */}

@@ -982,6 +982,40 @@ export async function clientesRoutes(server: FastifyInstance) {
     }
   });
 
+  zServer.delete('/:id/historico/:historicoId', {
+    schema: { params: z.object({ id: z.string().uuid(), historicoId: z.string().uuid() }) }
+  }, async (request, reply) => {
+    const { id, historicoId } = request.params;
+    const history = schema.interacoes_cliente;
+    const activeEntry = and(eq(history.id, historicoId), eq(history.clienteId, id), isNull(history.deletedAt));
+
+    try {
+      const result = await db.transaction(async (tx) => {
+        const [client] = await tx.select({ id: schema.clientes.id }).from(schema.clientes)
+          .where(and(eq(schema.clientes.id, id), isNull(schema.clientes.deletedAt))).limit(1);
+        if (!client) return 'missing';
+
+        const [entry] = await tx.select().from(history).where(activeEntry).limit(1);
+        if (!entry) return 'missing';
+        if (entry.manual === false) return 'automatic';
+
+        const now = new Date().toISOString();
+        const [deleted] = await tx.update(history).set({ deletedAt: now, updatedAt: now })
+          .where(activeEntry).returning({ id: history.id });
+        if (!deleted) return 'missing';
+        await AuditLogService.log('DELETE', 'Interação do cliente', entry, null, tx);
+        return 'deleted';
+      });
+
+      if (result === 'missing') return reply.status(404).send({ error: 'Interação não encontrada' });
+      if (result === 'automatic') return reply.status(409).send({ error: 'Eventos automáticos são gerenciados no registro de origem.' });
+      return reply.status(204).send();
+    } catch (err) {
+      server.log.error(err);
+      return reply.status(500).send({ error: 'Erro ao excluir interação' });
+    }
+  });
+
   // Importação em Lote
   zServer.post('/lote', {
     schema: { body: z.union([

@@ -113,8 +113,12 @@ test('modal: teclado, vínculos, dia inteiro, limites e proteção de descarte',
  await page.locator('#calendar-type').focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await expect(page.locator('select[name="tipo"]')).toHaveValue('Reunião');
  await page.locator('#calendar-date').click();const picker=page.getByRole('dialog',{name:'Selecionar data do compromisso',exact:true});
- await expect(picker.locator('[data-calendar-date][tabindex="0"]')).toBeFocused();await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
+ await expect(picker.locator('[data-calendar-date][tabindex="0"]')).toBeFocused();
+ await expect(picker.getByRole('gridcell', { name: '18 de outubro de 2026, com eventos' })).toBeVisible();
+ await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
  await expect(page.locator('input[name="data"]')).toHaveValue('2026-10-18');await expect(page.locator('#calendar-date')).toBeFocused();
+ await expect(page.locator('#calendar-date')).toHaveText('18/10/2026');
+ await expect(page.locator('#calendar-date')).toHaveCSS('height', '44px');
  await page.locator('#calendar-date').click();await page.keyboard.press('Escape');await expect(picker).toBeHidden();await expect(dialog).toBeVisible();
  const time=page.locator('#calendar-time');await time.fill('930');await time.press('Tab');await expect(time).toHaveValue('09:30');
  await time.focus();await expect(page.getByRole('option',{name:'09:30',exact:true})).toHaveAttribute('tabindex','-1');await time.press('Escape');

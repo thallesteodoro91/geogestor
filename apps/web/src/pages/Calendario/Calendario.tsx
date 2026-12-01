@@ -1,4 +1,5 @@
-import { Briefcase, Calendar, CalendarBlank, CaretLeft, CaretRight, CheckSquare, Clock, DotsThreeCircle, MagnifyingGlass, MapPin, NotePencil, Package, Phone, Plus, Sun, Tag, Trash, User, UsersThree, Wrench
+import { SearchField } from '../../components/SearchField';
+import { Briefcase, Calendar, CalendarBlank, CaretLeft, CaretRight, CheckSquare, Clock, DotsThreeCircle, MapPin, NotePencil, Package, Phone, Plus, Sun, Tag, Trash, User, UsersThree, Wrench
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Layout } from '../../components/Layout';
@@ -9,7 +10,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FormField, SwitchField } from '../../components/Form';
+import { DatePickerField, FormField, SwitchField } from '../../components/Form';
 import { CustomSelect } from '../../components/CustomSelect';
 import { RemoteCombobox } from '../../components/RemoteCombobox';
 import { matchesSearch } from '../../utils/searchHelpers';
@@ -17,14 +18,10 @@ import { cn } from '../../utils/cn';
 import { geoFieldClass, geoGreenSurfaceClass } from '../../utils/geoTheme';
 import { headerPrimaryActionButtonClass, headerPrimaryActionIconClass, primarySubmitButtonClass } from '../../utils/actionStyles';
 import { apiClient, apiFetch } from '../../services/apiClient';
-import { AppointmentTypePicker, CalendarDatePicker, MonthYearPicker, TimePicker } from './CalendarControls';
+import { AppointmentTypePicker, MonthYearPicker, TimePicker } from './CalendarControls';
 import { appointmentRequestError, appointmentTextErrors, calendarStatuses, calendarTypes, normalizeCalendarFilter } from './calendarPresentation';
 import './calendar-workspace.css';
-import {
-  filterBarClass,
-  filterClearButtonClass,
-  filterSearchInputClass
-} from '../../utils/filterStyles';
+import { filterBarClass, filterClearButtonClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
 
 interface Projeto {
   id: string;
@@ -871,19 +868,16 @@ export function Calendario() {
 
       <div className="calendar-workspace">
       <section aria-label="Filtros do calendário" className={cn('mb-5', filterBarClass)}>
-        <div className="grid grid-cols-1 items-center gap-2.5 calendar-filter-grid">
-          <div className="relative">
+        <div className={filterRowClass}>
+          <div className={filterSearchSlotClass}>
             <label htmlFor="calendar-search" className="sr-only">Buscar eventos no calendário</label>
-            <MagnifyingGlass aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
+            <SearchField
               id="calendar-search"
               name="calendar-search"
-              type="search"
               autoComplete="off"
               value={busca}
               onChange={(event) => { setCreatedNotice(''); setBusca(event.target.value); }}
               placeholder="Ex.: reunião, cliente ou projeto…" aria-describedby="calendar-search-hint"
-              className={filterSearchInputClass}
             />
           </div>
           <CustomSelect
@@ -1138,8 +1132,22 @@ export function Calendario() {
               <h3 id="calendar-group-when"><CalendarBlank aria-hidden="true" className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />Quando</h3>
               <div className="calendar-form-when">
                 <FormField htmlFor="calendar-date" label="Data" required error={formErrors.data}>
-                  <CalendarDatePicker id="calendar-date" name="data" value={novaData} onChange={date => {setNovaData(date);if(formErrors.data)setFormErrors(current => ({...current,data:undefined}));}}
-                    eventDates={eventDateKeys} invalid={Boolean(formErrors.data)} describedBy={formErrors.data ? 'calendar-date-error' : undefined} />
+                  <DatePickerField
+                    id="calendar-date"
+                    name="data"
+                    required
+                    disabled={creating}
+                    value={novaData}
+                    onChange={(event) => {
+                      setNovaData(event.target.value);
+                      if (formErrors.data) setFormErrors((current) => ({ ...current, data: undefined }));
+                    }}
+                    eventDates={eventDateKeys}
+                    popoverLabel="Selecionar data do compromisso"
+                    popoverWithinDialog
+                    aria-invalid={Boolean(formErrors.data)}
+                    aria-describedby={formErrors.data ? 'calendar-date-error' : undefined}
+                  />
                 </FormField>
                 <FormField htmlFor="calendar-time" label="Horário" required={!diaInteiro} error={formErrors.hora}>
                   <TimePicker id="calendar-time" name="hora" disabled={diaInteiro || creating} value={novaHora}

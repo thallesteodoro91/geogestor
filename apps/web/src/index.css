@@ -8,11 +8,6 @@
   color: #004d1b !important;
 }
 
-[aria-label='Busca e filtros'] .geo-select-trigger {
-  height: 2.5rem !important;
-  min-height: 2.5rem !important;
-}
-
 .dark [data-sonner-toast][data-type='success'][data-rich-colors='true'] {
   border-color: #166534 !important;
   background: #052e16 !important;
@@ -737,6 +732,14 @@
     min-height: 3rem;
   }
 
+  .geo-field.geo-filter-control,
+  .geo-filter-bar :is(.geo-field, .geo-dropdown-trigger[role="combobox"]):not([type="hidden"]) {
+    height: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--control-radius);
+    font-size: 0.875rem;
+  }
+
   button.geo-dropdown-trigger[role="combobox"] {
     padding-block: 0;
     padding-inline: 0.625rem;
@@ -1080,8 +1083,11 @@ select:not([multiple]):not([size]):not(.geo-form-select) {
 .geo-form-select {
   background-image: none !important;
   color-scheme: light;
-  padding-right: 2.5rem !important;
   text-overflow: ellipsis;
+}
+
+.geo-form-select:not(button.geo-filter-control, .geo-filter-bar button) {
+  padding-right: 2.5rem !important;
 }
 
 .geo-form-select.geo-form-select-compact {

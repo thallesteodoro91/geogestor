@@ -1,3 +1,7 @@
+import { localNavigationButtonClass, localNavigationListClass } from '../../utils/localNavigationStyles';
+import { filterBarClass, filterClearButtonClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { toast } from 'sonner';
 import { DatePickerField, FormSelect } from '../../components/Form';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -8,7 +12,7 @@ import { useListPageNavigation } from '../../hooks/useListPageNavigation';
 import { Modal } from '../../components/Modal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { AuraWidget } from '../../components/AuraWidget';
-import { ArrowCounterClockwise, Check, Printer, MagnifyingGlass, Plus, Receipt as ReceiptIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Check, Printer, Plus, Receipt as ReceiptIcon } from '@phosphor-icons/react';
 import { cn } from '../../utils/cn';
 import { apiFetch, apiClient, ApiError } from '../../services/apiClient';
 import type { PaginatedResponse } from '../../services/apiClient';
@@ -517,32 +521,46 @@ export function Faturas({
           </div>
         </div>
 
-        {/* Filtros Globais (Acima das abas) */}
-        <div className="mb-6 rounded-[1.5rem] border border-zinc-200/70 bg-white/85 py-3 px-5 shadow-sm ring-1 ring-zinc-950/[0.03] backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/75">
-          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(260px,1.4fr)_repeat(2,minmax(150px,0.7fr))_auto] items-center">
-            <div className="relative">
-              <MagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <input 
-                type="text" 
+        <div role="group" aria-label="Situação das contas a receber" className={cn(localNavigationListClass, 'mb-6')}>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'pendentes'}
+            onClick={() => setActiveTab('pendentes')}
+            className={localNavigationButtonClass(activeTab === 'pendentes', 'finance')}
+          >
+            Parcelas em aberto
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'recebidas'}
+            onClick={() => setActiveTab('recebidas')}
+            className={localNavigationButtonClass(activeTab === 'recebidas', 'finance')}
+          >
+            Histórico Recebido
+          </button>
+        </div>
+
+        <section aria-label="Busca e filtros de contas a receber" className={cn(filterBarClass, 'mb-6')}>
+          <div className={filterRowClass}>
+            <div className={filterSearchSlotClass}>
+              <SearchField
+                name="receberBusca"
                 aria-label="Buscar contas a receber"
-                placeholder="Buscar por cliente ou orçamento..."
+                placeholder="Buscar por cliente ou orçamento…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-xs font-semibold text-zinc-700 outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
               />
             </div>
-            <DatePickerField
-              value={dataInicioFilter}
-              onChange={(event) => setDataInicioFilter(event.target.value)}
-              className="h-9 rounded-xl border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 outline-none transition-[border-color,box-shadow] focus:border-indigo-300 focus:ring-2 focus:ring-indigo-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-              aria-label="Vencimento inicial"
-            />
-            <DatePickerField
-              value={dataFimFilter}
-              onChange={(event) => setDataFimFilter(event.target.value)}
-              className="h-9 rounded-xl border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 outline-none transition-[border-color,box-shadow] focus:border-indigo-300 focus:ring-2 focus:ring-indigo-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-              aria-label="Vencimento final"
-            />
+            <div className="grid min-w-0 flex-[1_1_min(100%,22rem)] gap-2 sm:grid-cols-2">
+              <label className="min-w-0 text-xs font-semibold text-text-secondary">
+                <span className="mb-1 block">Vencimento inicial</span>
+                <DatePickerField name="receberInicio" aria-label="Vencimento inicial" value={dataInicioFilter} onChange={(event) => setDataInicioFilter(event.target.value)} />
+              </label>
+              <label className="min-w-0 text-xs font-semibold text-text-secondary">
+                <span className="mb-1 block">Vencimento final</span>
+                <DatePickerField name="receberFim" aria-label="Vencimento final" value={dataFimFilter} onChange={(event) => setDataFimFilter(event.target.value)} />
+              </label>
+            </div>
             {hasInvoiceFilters && (
               <button
                 type="button"
@@ -550,7 +568,7 @@ export function Faturas({
                   if (persistListState) updateListState({ receberBusca: '', receberInicio: '', receberFim: '' });
                   else { setSearch(''); setDataInicioFilter(''); setDataFimFilter(''); }
                 }}
-                className="h-9 rounded-xl border border-zinc-200 px-3 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-950 dark:hover:text-white"
+                className={filterClearButtonClass}
               >
                 Limpar
               </button>
@@ -559,31 +577,7 @@ export function Faturas({
           <p ref={resultsAnchor} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" className="geo-focus-ring scroll-mt-28 mt-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
               {filteredParcelas.length} de {installmentPage?.total ?? 0} parcela(s) exibidas · Página {installmentPage?.page ?? page} de {installmentPage?.totalPages ?? 1} · Intervalo {filteredParcelas.length ? ((installmentPage?.page ?? page) - 1) * 25 + 1 : 0}–{filteredParcelas.length ? ((installmentPage?.page ?? page) - 1) * 25 + filteredParcelas.length : 0}
           </p>
-        </div>
-
-        {/* Abas de Navegação (Abaixo dos filtros) */}
-        <div className="flex gap-2 border-b border-zinc-200 dark:border-zinc-800 mb-8 overflow-x-auto hide-scrollbar">
-          <button 
-            onClick={() => setActiveTab('pendentes')}
-            className={`px-6 py-3 text-sm font-semibold border-b-2 transition-[border-color,color] whitespace-nowrap ${
-              activeTab === 'pendentes' 
-                ? 'border-zinc-950 text-zinc-950 dark:text-white' 
-                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-              Parcelas em aberto
-          </button>
-          <button 
-            onClick={() => setActiveTab('recebidas')}
-            className={`px-6 py-3 text-sm font-semibold border-b-2 transition-[border-color,color] whitespace-nowrap ${
-              activeTab === 'recebidas' 
-                ? 'border-zinc-950 text-zinc-950 dark:text-white' 
-                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            Histórico Recebido
-          </button>
-        </div>
+        </section>
 
         {/* Contas a receber */}
         {priorityInstallment && (
@@ -666,11 +660,7 @@ export function Faturas({
             </div>
           )}
           {(installmentPage?.totalPages ?? 1) > 1 && (
-            <nav aria-label="Paginação de contas a receber" className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4 text-xs dark:border-zinc-800">
-              <button type="button" disabled={page <= 1} onClick={() => setPage(Math.max(1, page - 1))} className={secondarySmallActionButtonClass}>Anterior</button>
-              <span className="font-mono tabular-nums">Página {page} de {installmentPage?.totalPages}</span>
-              <button type="button" disabled={page >= (installmentPage?.totalPages ?? 1)} onClick={() => changePage(page + 1)} className={secondarySmallActionButtonClass}>Próxima</button>
-            </nav>
+            <ListPagination label="Paginação de contas a receber" page={page} totalPages={installmentPage?.totalPages ?? 1} onPageChange={changePage} busy={fetchingInstallments} />
           )}
         </div>
       </div>

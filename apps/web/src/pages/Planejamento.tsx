@@ -45,12 +45,7 @@ import {
   primarySmallActionButtonClass,
   secondarySmallActionButtonClass
 } from '../utils/actionStyles';
-import {
-  localNavigationBarClass,
-  localNavigationButtonClass,
-  localNavigationIconClass,
-  localNavigationItemsClass
-} from '../utils/localNavigationStyles';
+import { localNavigationBarClass, localNavigationButtonClass, localNavigationIconClass, localNavigationItemsClass, localNavigationListClass } from '../utils/localNavigationStyles';
 import { filterNativeSelectClass } from '../utils/filterStyles';
 import { cn } from '../utils/cn';
 import { saoPauloDateKey } from '../utils/localDate';
@@ -1310,9 +1305,9 @@ function ReviewsPanel({
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Registre a leitura do ciclo e mantenha mitigação e responsabilidade explícitas.</p>
         </div>
       </div>
-      <nav aria-label="Listas de governança" className="flex flex-wrap gap-2">
+      <nav aria-label="Listas de governança" className={localNavigationListClass}>
         {([['revisoes', 'Revisões', snapshot.checkins.length], ['decisoes', 'Decisões', snapshot.decisoes.length], ['riscos', 'Riscos', snapshot.riscos.length], ['todas', 'Visão conjunta', total]] as const).map(([id, title, count]) => (
-          <Link key={id} to={`?${changeGovernanceView(params, id)}`} aria-current={view === id ? 'page' : undefined} className={cn(secondarySmallActionButtonClass, view === id && 'border-brand-primary-300 bg-brand-primary-50 text-brand-primary-800 dark:bg-brand-primary-400/10 dark:text-brand-primary-200')}>{title}{id !== 'todas' ? ` (${count})` : ''}</Link>
+          <Link key={id} to={`?${changeGovernanceView(params, id)}`} aria-current={view === id ? 'page' : undefined} className={localNavigationButtonClass(view === id, 'system')}>{title}{id !== 'todas' ? ` (${count})` : ''}</Link>
         ))}
       </nav>
       <PlanningFilterBar

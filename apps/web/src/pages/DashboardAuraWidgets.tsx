@@ -9,7 +9,7 @@ const number = new Intl.NumberFormat('pt-BR');
 const deadlineDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const percentage = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 
-export function DashboardDeadlineWidget({ title, context, kind, date, dateTime, days, status, href }: {
+export function DashboardDeadlineWidget({ title, context, kind, date, dateTime, days, status, href, compact, featured }: {
   title: string;
   context: string;
   kind: string;
@@ -18,13 +18,15 @@ export function DashboardDeadlineWidget({ title, context, kind, date, dateTime, 
   days: number;
   status: string;
   href: string;
+  compact: boolean;
+  featured: boolean;
 }) {
   const distance = Math.abs(days);
   return (
     <AuraAttentionWidget
-      headingId="dashboard-featured-deadline"
-      className="dashboard-aura--deadline w-full max-w-[200px]"
-      label={days < 0 ? 'Prazo em atraso' : 'Prazo em destaque'}
+      headingId={featured ? 'dashboard-featured-deadline' : undefined}
+      className={compact ? 'dashboard-aura--deadline-single' : 'w-full'}
+      label={days < 0 ? 'Prazo em atraso' : featured ? 'Prazo em destaque' : 'Próximo prazo'}
       context={`${kind} · ${context}`}
       value={<p className="aura-widget__value aura-attention__relative">
         <span aria-hidden="true">{days === 0 ? 'Hoje' : <>{number.format(distance)} <span className="text-xl tracking-normal">{distance === 1 ? 'dia' : 'dias'}</span></>}</span>

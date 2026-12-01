@@ -1,3 +1,5 @@
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { DatePickerField, FormSelect } from '../../components/Form';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -5,12 +7,9 @@ import { useQuery } from '@tanstack/react-query';
 import {
   CaretLeft,
   CaretRight,
-  Funnel,
-  MagnifyingGlass,
   Plus,
   Scales,
-  WarningCircle,
-  X
+  WarningCircle
 } from '@phosphor-icons/react';
 import type { EnvironmentalDemandListResponse } from '@geogestor/contracts';
 import { Layout } from '../../components/Layout';
@@ -27,7 +26,6 @@ import {
   headerPrimaryActionIconClass,
   secondarySmallActionButtonClass,
 } from '../../utils/actionStyles';
-import { filterBarClass, filterClearButtonClass, filterControlClass, filterSearchInputClass } from '../../utils/filterStyles';
 import {
   localNavigationBarClass,
   localNavigationButtonClass,
@@ -208,8 +206,8 @@ export function ListagemAmbiental() {
         className={activeTab === 'car' ? 'mb-3' : 'mb-4'}
       />
 
-      <div className={cn('min-w-0 max-w-full 2xl:flex 2xl:items-start 2xl:gap-4', activeTab === 'car' ? 'mb-3' : 'mb-4')}>
-        <div className="relative min-w-0 2xl:flex-1">
+      <div className={cn('min-w-0 max-w-full', activeTab === 'car' ? 'mb-3' : 'mb-4')}>
+        <div className="relative min-w-0">
           <div
             ref={tabListRef}
             role="tablist"
@@ -283,35 +281,6 @@ export function ListagemAmbiental() {
             </span>
           )}
         </div>
-
-        {activeTab === 'ambiental' ? (
-          <div className={cn(filterBarClass, 'mt-3 flex min-w-0 flex-col gap-2 sm:w-fit sm:max-w-full sm:flex-row sm:items-center 2xl:mt-0 2xl:shrink-0')}>
-            <div className="relative w-full min-w-0 sm:w-[32rem] sm:max-w-[55vw] 2xl:w-[26rem] 2xl:max-w-none">
-              <label htmlFor={searchId} className="sr-only">Buscar demandas ambientais</label>
-              <MagnifyingGlass aria-hidden="true" className="absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <input id={searchId} name="buscaAmbiental" type="search" autoComplete="off" value={searchTerm} onChange={(event) => updateParam('q', event.target.value, true)} placeholder="Buscar por demanda, cliente, órgão ou processo…" className={cn(filterSearchInputClass, 'pl-9')} />
-            </div>
-            <button
-              type="button"
-              aria-expanded={showFilters}
-              aria-controls={filterPanelId}
-              onClick={() => setShowFilters((current) => !current)}
-              className={cn(filterControlClass, 'inline-flex shrink-0 items-center justify-center gap-2 px-4 text-zinc-700 dark:text-zinc-200')}
-            >
-              <Funnel aria-hidden="true" className="h-4 w-4" />
-              Filtros
-              {activeFilterCount > 0 ? (
-                <span className="rounded-full bg-brand-primary-600 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">{activeFilterCount}</span>
-              ) : null}
-            </button>
-            {activeFilterCount > 0 ? (
-              <button type="button" onClick={clearFilters} className={cn(filterClearButtonClass, 'inline-flex items-center justify-center gap-2')}>
-                <X aria-hidden="true" className="h-4 w-4" />
-                Limpar
-              </button>
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
       <section
@@ -321,12 +290,12 @@ export function ListagemAmbiental() {
         hidden={activeTab !== 'ambiental'}
       >
         <PageFilterBar
+          search={<SearchField id={searchId} name="buscaAmbiental" aria-label="Buscar demandas ambientais" value={searchTerm} onChange={(event) => updateParam('q', event.target.value, true)} placeholder="Buscar por demanda, cliente, órgão ou processo…" />}
           filtersOpen={showFilters}
           onFiltersToggle={() => setShowFilters((current) => !current)}
           onClear={clearFilters}
           activeFilterCount={activeFilterCount}
           filterPanelId={filterPanelId}
-          showControls={false}
         >
           <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tipo
             <FormSelect name="tipoAmbiental" autoComplete="off" value={tipo} onChange={(event) => updateParam('tipo', event.target.value)} className="geo-native-select mt-1.5 h-10 min-h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">
@@ -376,11 +345,7 @@ export function ListagemAmbiental() {
               ))}
             </div>
             {totalPages > 1 && (
-              <nav aria-label="Paginação das demandas" className="mt-6 flex items-center justify-between gap-4">
-                <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)} className={secondarySmallActionButtonClass}>Anterior</button>
-                <span className="text-xs text-zinc-500">Página {page} de {totalPages}</span>
-                <button type="button" disabled={page >= totalPages} onClick={() => changePage(page + 1)} className={secondarySmallActionButtonClass}>Próxima</button>
-              </nav>
+              <ListPagination label="Paginação das demandas" page={page} totalPages={totalPages} onPageChange={changePage} busy={demandsQuery.isFetching} />
             )}
           </>
         )}

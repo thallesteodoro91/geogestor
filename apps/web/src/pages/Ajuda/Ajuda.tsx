@@ -1,3 +1,5 @@
+import { localNavigationButtonClass, localNavigationIconClass, localNavigationListClass } from '../../utils/localNavigationStyles';
+import { SearchField } from '../../components/SearchField';
 import { useEffect, useMemo, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -14,7 +16,6 @@ import {
   FolderOpen,
   Gear,
   ListChecks,
-  MagnifyingGlass,
   MapTrifold,
   Question,
   ShieldCheck,
@@ -30,7 +31,7 @@ import { PageFilterBar } from '../../components/PageFilterBar';
 import { PageHeader } from '../../components/PageHeader';
 import { APP_VERSION } from '../../version';
 import { cn } from '../../utils/cn';
-import { filterClearButtonClass, filterSearchInputClass } from '../../utils/filterStyles';
+import { filterClearButtonClass } from '../../utils/filterStyles';
 import {
   DEFAULT_RECOMMENDED_ARTICLE_IDS,
   HELP_ARTICLES,
@@ -184,38 +185,8 @@ export function Ajuda() {
         description="Guias operacionais revisados para usar o GeoGestor com segurança."
       />
 
-      <PageFilterBar
-        className="mb-5"
-        layout="compact"
-        search={
-          <div className="relative min-w-0">
-            <label htmlFor="help-search" className="sr-only">Pesquisar na Central de Ajuda</label>
-            <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
-            <input
-              id="help-search"
-              name="helpSearch"
-              type="search"
-              autoComplete="off"
-              placeholder="Pesquisar procedimentos, telas ou recursos…"
-              value={searchQuery}
-              onChange={(event) => updateSearch(event.target.value)}
-              className={`${filterSearchInputClass} pl-9`}
-            />
-          </div>
-        }
-        sorting={(searchQuery || activeCategory !== 'all') ? (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className={`${filterClearButtonClass} inline-flex items-center justify-center px-4`}
-          >
-            Limpar filtros
-          </button>
-        ) : null}
-      />
-
-      <div className="relative mb-7 min-w-0 pb-1">
-        <nav aria-label="Categorias da Central de Ajuda" className="flex min-w-0 gap-2 overflow-x-auto scroll-smooth pr-10 [scrollbar-width:thin]">
+      <div className="relative mb-2 min-w-0 pb-1">
+        <nav aria-label="Categorias da Central de Ajuda" className={cn(localNavigationListClass, 'scroll-smooth pr-10 scroll-pr-10')}>
           {HELP_CATEGORIES.map((category) => {
             const Icon = iconByKey[category.icon];
             const isSelected = activeCategory === category.id;
@@ -225,14 +196,9 @@ export function Ajuda() {
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => selectCategory(category.id)}
-                className={cn(
-                  'geo-focus-ring inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-full px-4 text-xs font-bold transition-[background-color,color,box-shadow] motion-reduce:transition-none',
-                  isSelected
-                    ? 'bg-zinc-950 text-white shadow-sm dark:bg-white dark:text-zinc-950'
-                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 hover:text-zinc-950 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 dark:hover:text-white',
-                )}
+                className={localNavigationButtonClass(isSelected, 'system')}
               >
-                <Icon aria-hidden="true" className="h-4 w-4" />
+                <span aria-hidden="true" className={localNavigationIconClass(isSelected, 'system')}><Icon className="h-4 w-4" /></span>
                 {category.label}
               </button>
             );
@@ -240,6 +206,25 @@ export function Ajuda() {
         </nav>
         <div aria-hidden="true" className="pointer-events-none absolute bottom-1 right-0 top-0 w-12 bg-gradient-to-l from-white via-white/90 to-transparent dark:from-zinc-950 dark:via-zinc-950/90" />
       </div>
+
+      <PageFilterBar
+        className="mb-5"
+        search={
+          <SearchField
+            id="help-search"
+            name="helpSearch"
+            aria-label="Pesquisar na Central de Ajuda"
+            placeholder="Pesquisar procedimentos, telas ou recursos…"
+            value={searchQuery}
+            onChange={(event) => updateSearch(event.target.value)}
+          />
+        }
+        controls={(searchQuery || activeCategory !== 'all') && (
+          <button type="button" onClick={clearFilters} className={filterClearButtonClass}>
+            Limpar filtros
+          </button>
+        )}
+      />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 id="help-list-title" className="text-base font-semibold text-zinc-950 dark:text-white">Guias disponíveis</h2>

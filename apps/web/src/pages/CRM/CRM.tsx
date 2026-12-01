@@ -1,4 +1,6 @@
-import { AddressBook, ArrowCounterClockwise, ArrowRight, ArrowsLeftRight, CalendarCheck, CaretLeft, CaretRight, Check, ClockCounterClockwise, CurrencyDollar, DotsSixVertical, Eye, FileText, Funnel, Handshake, MagnifyingGlass, PencilSimple, Plus, Trash, TrendUp, WarningCircle, X
+import { filterActionClass, filterBarClass, filterClearButtonClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
+import { AddressBook, ArrowCounterClockwise, ArrowRight, ArrowsLeftRight, CalendarCheck, CaretLeft, CaretRight, Check, ClockCounterClockwise, CurrencyDollar, DotsSixVertical, Eye, FileText, Funnel, Handshake, PencilSimple, Plus, Trash, TrendUp, WarningCircle, X
 } from '@phosphor-icons/react';
 import { Layout } from '../../components/Layout';
 import { useFormDraftGuard } from '../../hooks/useFormDraftGuard';
@@ -219,19 +221,11 @@ function CRMSectionNavigation({ activeView }: { activeView: CRMView }) {
               key={section.id}
               to={`${APP_PATHS.crm}?${nextSearchParams.toString()}`}
               aria-current={active ? 'page' : undefined}
-              className={localNavigationButtonClass(
-                active,
-                'system',
-                'min-h-10 px-4 py-2 sm:px-4',
-              )}
+              className={localNavigationButtonClass(active, 'system')}
             >
               <span
                 aria-hidden="true"
-                className={localNavigationIconClass(
-                  active,
-                  'system',
-                  'h-7 w-7 rounded-lg',
-                )}
+                className={localNavigationIconClass(active, 'system')}
               >
                 {section.icon}
               </span>
@@ -785,26 +779,26 @@ export function CRM() {
           action={<button type="button" onClick={openCreate} className={cn(headerPrimaryActionButtonClass, 'w-full sm:w-auto')}><span>Nova oportunidade</span><span aria-hidden="true" className={headerPrimaryActionIconClass}><Plus size={15} weight="bold" /></span></button>}
         />
         <div className="min-w-0 space-y-3">
-          <div className="min-w-0 2xl:flex 2xl:items-start 2xl:gap-4">
-            <div className="min-w-0 2xl:flex-1">
+          <div className="min-w-0 space-y-2">
+            <div className="min-w-0">
               <CRMSectionNavigation activeView={activeView} />
             </div>
-            <section className="geo-card mt-3 min-w-0 p-3 sm:p-4 2xl:mt-0 2xl:w-[42rem] 2xl:shrink-0" aria-label="Busca e controles do funil">
-              <div className="grid gap-3 sm:grid-cols-[minmax(260px,1fr)_auto_auto]">
-                <label className="relative"><span className="sr-only">Buscar oportunidades</span><MagnifyingGlass aria-hidden="true" size={17} className="pointer-events-none absolute left-3 top-3.5 text-text-muted" /><input type="search" name="crm-search" autoComplete="off" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Oportunidade, cliente, serviço…" className={cn(fieldClass, 'pl-10')} /></label>
+            <section className={filterBarClass} aria-label="Busca e controles do funil">
+              <div className={filterRowClass}>
+                <label className={filterSearchSlotClass}><span className="sr-only">Buscar oportunidades</span><SearchField name="crm-search" autoComplete="off" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Oportunidade, cliente, serviço…" /></label>
                 <button
                   type="button"
                   aria-expanded={funnelFiltersOpen}
                   aria-controls="crm-funnel-filters"
                   onClick={() => setFunnelFiltersOpen((current) => !current)}
-                  className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-3 text-sm"
+                  className={filterActionClass}
                 >
                   <Funnel aria-hidden="true" size={16} />
                   Filtros
                   {activeFunnelFilterCount > 0 && <span className="rounded-full bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-white dark:text-zinc-950">{activeFunnelFilterCount}</span>}
                 </button>
                 {boardFiltered && (
-                  <button type="button" onClick={clearFunnelFilters} className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-3 text-sm">
+                  <button type="button" onClick={clearFunnelFilters} className={filterClearButtonClass}>
                     Limpar
                   </button>
                 )}
@@ -813,9 +807,9 @@ export function CRM() {
           </div>
 
           {(funnelFiltersOpen || activeFunnelFilterCount > 0 || boardFiltered) && (
-            <section className="geo-card min-w-0 p-4 sm:p-5" aria-label="Filtros aplicados do funil">
+            <section className={filterBarClass} aria-label="Filtros aplicados do funil">
               {funnelFiltersOpen && (
-                <div id="crm-funnel-filters" className="grid gap-3 md:grid-cols-3">
+                <div id="crm-funnel-filters" className="grid gap-2 md:grid-cols-3">
                   <FormSelect aria-label="Filtrar por responsável" value={responsibleFilter} onChange={(event) => setResponsibleFilter(event.target.value)} className={fieldClass}><option value="">Todos os responsáveis</option>{responsibleOptions.map((value) => <option key={value}>{value}</option>)}</FormSelect>
                   <FormSelect aria-label="Filtrar por serviço" value={serviceFilter} onChange={(event) => setServiceFilter(event.target.value)} className={fieldClass}><option value="">Todos os serviços</option>{serviceOptions.map((value) => <option key={value}>{value}</option>)}</FormSelect>
                   <FormSelect aria-label="Filtrar oportunidades que exigem atenção" value={attentionFilter} onChange={(event) => setAttentionFilter(event.target.value as typeof attentionFilter)} className={fieldClass}><option value="all">Todas as oportunidades</option><option value="overdue">Próximas ações atrasadas</option><option value="stale">Paradas há mais de 14 dias</option></FormSelect>

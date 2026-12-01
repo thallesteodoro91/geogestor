@@ -40,7 +40,7 @@ import {
 import { chartActiveBar, chartActiveDot, chartResultLineZIndex, responsiveChartProps } from '../../utils/chartHelpers';
 import { chartColors } from '../../data/chart-colors';
 import { cn } from '../../utils/cn';
-import { filterControlClass } from '../../utils/filterStyles';
+import { filterControlClass, filterActionClass, filterBarClass, filterClearButtonClass, filterRowClass } from '../../utils/filterStyles';
 import { headerPrimaryActionButtonClass } from '../../utils/actionStyles';
 import { buildBudgetEditorPath } from '../Orcamentos/budgetNavigation';
 import {
@@ -692,10 +692,9 @@ export function Financeiro() {
       {activeTab === 'visao' && (
         <section id="finance-panel-visao" role="tabpanel" aria-labelledby={`finance-tab-${activeTab}`} tabIndex={0}>
           {(loading || failed || hasSourceData) && (
-            <section aria-label="Período e filtros financeiros" className="relative mb-6">
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
-              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white p-2 shadow-sm sm:w-fit sm:max-w-full dark:border-zinc-800 dark:bg-zinc-900/60">
-                <div className="flex w-full min-w-0 items-center gap-2 sm:w-[280px]">
+            <section aria-label="Período e filtros financeiros" className={cn(filterBarClass, 'relative mb-6')}>
+            <div className={filterRowClass}>
+                <div className="flex min-w-0 flex-[0_1_17.5rem] items-center gap-2">
                   <CalendarBlank aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
                   <CustomSelect
                     ariaLabel="Selecionar período financeiro"
@@ -704,7 +703,6 @@ export function Financeiro() {
                     onChange={(value) => updatePeriod(value as PeriodKey)}
                     options={periodOptions}
                     className="min-w-0 flex-1"
-                    buttonClassName="min-h-10"
                   />
                 </div>
                 <button
@@ -712,23 +710,22 @@ export function Financeiro() {
                   aria-expanded={filtersOpen}
                   aria-controls="financial-filter-panel"
                   onClick={openFilters}
-                  className="geo-button-base geo-button-secondary geo-focus-ring inline-flex min-h-10 items-center gap-2 px-3 text-sm"
+                  className={filterActionClass}
                 >
                   <Funnel aria-hidden="true" size={16} weight="bold" />
                   Filtros
                   {activeFilterCount > 0 && <span className="rounded-full bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-white dark:text-zinc-950">{activeFilterCount}</span>}
                 </button>
                 {hasFilters && (
-                  <button type="button" onClick={clearFilters} className="geo-focus-ring min-h-10 rounded-xl px-3 text-sm font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:hover:bg-zinc-800 dark:hover:text-white">
+                  <button type="button" onClick={clearFilters} className={filterClearButtonClass}>
                     Limpar
                   </button>
                 )}
-              </div>
               <button
                 type="button"
                 onClick={exportOverview}
                 disabled={!hasChartData}
-                className="geo-button-base geo-button-secondary geo-focus-ring inline-flex min-h-10 items-center justify-center gap-2 px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+                className={cn(filterActionClass, 'disabled:opacity-45')}
               >
                 <DownloadSimple aria-hidden="true" size={17} />
                 Exportar

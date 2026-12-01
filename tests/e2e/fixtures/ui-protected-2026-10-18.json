@@ -1,6 +1,6 @@
 {
   "version": "2026-10-18",
-  "reason": "Referência visual de 18/10/2026. As assinaturas de código refletem a consolidação 1.0.6 e usam quebras de linha LF.",
+  "reason": "Referência de 18/10/2026 atualizada para a interface 1.0.6 do LocalWeb em 01/12/2026. As assinaturas usam quebras de linha LF.",
   "view": [
     {
       "selector": "#main-content h1",
@@ -79,39 +79,39 @@
     },
     {
       "selector": "[role=tablist]",
-      "className": "flex w-full items-stretch gap-1 overflow-x-auto pb-1",
-      "width": 722,
+      "className": "flex items-center gap-3 max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1",
+      "width": 736,
       "font": "16px",
       "color": "rgb(24, 24, 27)",
       "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
       "children": [
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         },
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 shadow-sm bg-gradient-to-r from-brand-green-50 via-brand-turquoise-50 to-brand-green-100 text-brand-green-700 ring-brand-green-200/70 dark:from-brand-green-400/15 dark:via-brand-turquoise-400/10 dark:to-brand-green-300/15 dark:text-brand-green-100 dark:ring-brand-green-300/15 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none bg-gradient-to-r from-brand-green-50 via-brand-turquoise-50 to-brand-green-100 text-brand-green-700 ring-brand-green-200/70 dark:from-brand-green-400/15 dark:via-brand-turquoise-400/10 dark:to-brand-green-300/15 dark:text-brand-green-100 dark:ring-brand-green-300/15 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         },
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         },
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         },
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         },
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         },
         {
           "tag": "BUTTON",
-          "classes": "geo-focus-ring inline-flex min-h-11 items-center whitespace-nowrap rounded-lg py-2.5 font-semibold outline-none ring-1 ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]"
+          "classes": "geo-focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold outline-none ring-transparent text-zinc-600 hover:bg-brand-surface hover:text-zinc-950 hover:shadow-brand dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-zinc-100 h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6"
         }
       ]
     },
@@ -157,20 +157,21 @@
     }
   ],
   "sources": {
-    "apps/web/src/pages/Clientes/ClienteDetalhes.tsx": "3a811d0d658e990eff03a4ddedb557ccfececcb67ae9675dd4af70d9e7d49d69",
-    "apps/web/src/pages/Clientes/ClienteDetalhes/ClienteMapaCard.tsx": "a1c75a4b0aba9677fae7a79f519c6b191deef5a764e8746ecaf4ecb7a8390a56",
-    "apps/web/src/pages/Clientes/ClienteCentralControle.tsx": "2891f57b735f248ae2cf48f5d437aa1c0e08efbbae41b71719ed28a995ea621f",
-    "apps/web/src/index.css": "a701f74845d583ce03fd92b5640de095e349b8b2336e93a9f2bed7f59c4adb77",
+    "apps/web/src/pages/Clientes/ClienteDetalhes.tsx": "49fde45e5e83e89444499f2bfa1995f0c48d4354dc4b2a4db4dbb6c4a6c81c98",
+    "apps/web/src/pages/Clientes/ClienteDetalhes/ClienteMapaCard.tsx": "380db961612a08db404c37183f69b2a4062453653b55a86b67dac97a7bd71852",
+    "apps/web/src/pages/Clientes/ClienteCentralControle.tsx": "583bdf669f482abaeca506834be7321fe4d6ba15d726f836b7dc6abe9bb65da6",
+    "apps/web/src/index.css": "d52d09f5f68615bb3f55ee894671f1d38e1ebabb0325a0034bc3d194b43278f6",
     "apps/web/src/main.tsx": "f4688cc964333897383b49f145c65c6fe26b53866b598e8ae8f9b4d702d8c675",
     "apps/desktop/main.js": "f07bc30a27e500fd5db44cb38609e5a9f232859495652a244f7a1b13f176e2d3",
     "apps/desktop/preload.js": "2c8a02782b03aaf5398f9fba2b65d6a9d4b3b9cd14bcdd1b2916d7b067b70053",
     "apps/web/src/components/Layout.tsx": "4139f9e09c600c25352d5d0580e32a8f3eaa7d5107fbc2107c1cd3f0d8731080",
     "apps/web/src/components/Modal.tsx": "8d67310951b109a51d89c818eeef1903e415438bf23e54c86d230ba42dccb8ff",
-    "apps/web/src/components/form-controls/DatePickerField.tsx": "307b4e1591b97ff803ae5e8d6fb3c4ecc4fbe91f3d364317082cd850903fe8f9",
-    "apps/web/src/components/form-controls/SelectField.tsx": "63595a4063d42bf2c6b68caaa55eebe12d9931f505be8bc656e2d0cc7e8820d5",
+    "apps/web/src/components/form-controls/DatePickerField.tsx": "b37f023ffae0c34c29276f14ef576b62a7d3b15915fd5f3306ba9adbd01b0e06",
+    "apps/web/src/components/form-controls/SelectField.tsx": "257f4dd0a3c70612f9e649b5a20ecd7092fa1d006efee9fd0f89ee3f81876961",
     "apps/web/src/utils/geoTheme.ts": "f9fcc45e24e2be161d2e25c23c9f3bf29f4e38b40f875b88e89d39eda73d46a6",
     "apps/web/src/utils/actionStyles.ts": "8af90cef54771a56011282a53abeddd02411b4b63f6efbb5d2738974c37cc1b0",
-    "apps/api/src/routes/clientes.routes.ts": "1070d88591a0659ac05603e4d27094936499c50cbec6c1736452d839b180c582"
+    "apps/api/src/routes/clientes.routes.ts": "fe7ca9151c61b251a760e3385f52f6fe9530200cb791cb17f0c65ee30eec7ca7",
+    "apps/web/src/pages/Clientes/ClienteDetalhes/useClienteMapa.ts": "4ca98ea82d7f0e8bb0056bee7115cf138bbdf861a5fa743cf9fc88397b21ff89"
   },
   "normalizations": [
     {

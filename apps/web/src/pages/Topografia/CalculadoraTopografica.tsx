@@ -1,3 +1,4 @@
+import { SearchField } from '../../components/SearchField';
 import { FormSelect } from '../../components/Form';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SetStateAction } from 'react';
 import {
@@ -83,11 +84,7 @@ import {
   geoFieldClass,
   geoPanelClass,
 } from '../../utils/geoTheme';
-import {
-  localNavigationBarClass,
-  localNavigationButtonClass,
-  localNavigationIconClass,
-} from '../../utils/localNavigationStyles';
+import { localNavigationBarClass, localNavigationButtonClass, localNavigationIconClass, localNavigationItemsClass, localNavigationListClass } from '../../utils/localNavigationStyles';
 import converterTabIcon from '../../assets/magnific-icons/repeat_5184145.png';
 import distanceTabIcon from '../../assets/magnific-icons/compass_5759049.png';
 import polygonTabIcon from '../../assets/magnific-icons/select_6791337.png';
@@ -1343,7 +1340,7 @@ export function CalculadoraTopografica() {
             <div
               role="tablist"
               aria-label="Ferramentas de topografia"
-              className="flex min-w-max items-center gap-3"
+              className={localNavigationItemsClass}
             >
               {tabs.map((tab) => (
                 <button
@@ -1439,8 +1436,8 @@ export function CalculadoraTopografica() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 ring-1 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-200 dark:ring-violet-400/20"><Calculator className="h-5 w-5" weight="bold" aria-hidden="true" /></span><div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300">Conversor de coordenadas</p><h2 className="mt-0.5 text-lg font-semibold text-zinc-950 dark:text-white">{converterModes.find((mode) => mode.id === converterMode)?.label}</h2></div></div>
           </div>
-          <div role="tablist" aria-label="Tipo de conversão" className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1 lg:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-950/60">
-            {converterModes.map((mode) => <button key={mode.id} id={`converter-mode-${mode.id}`} type="button" role="tab" aria-selected={converterMode === mode.id} aria-controls="converter-workspace" tabIndex={converterMode === mode.id ? 0 : -1} onKeyDown={(event) => handleConverterModeKeyDown(event, mode.id)} onClick={() => setConverterMode(mode.id)} className={cn('min-h-10 rounded-lg px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/40', converterMode === mode.id ? 'bg-violet-700 text-white shadow-sm dark:bg-violet-600' : 'text-zinc-600 hover:bg-white dark:text-zinc-300 dark:hover:bg-zinc-800')}>{mode.label}</button>)}
+          <div role="tablist" aria-label="Tipo de conversão" className={cn(localNavigationListClass, 'mt-4')}>
+            {converterModes.map((mode) => <button key={mode.id} id={`converter-mode-${mode.id}`} type="button" role="tab" aria-selected={converterMode === mode.id} aria-controls="converter-workspace" tabIndex={converterMode === mode.id ? 0 : -1} onKeyDown={(event) => handleConverterModeKeyDown(event, mode.id)} onClick={() => setConverterMode(mode.id)} className={localNavigationButtonClass(converterMode === mode.id, 'field', 'px-3 sm:px-6')}>{mode.label}</button>)}
           </div>
 
           <div id="converter-workspace" role="tabpanel" aria-labelledby={`converter-mode-${converterMode}`} aria-live="polite" className="mt-5 min-w-0">
@@ -1785,7 +1782,7 @@ export function CalculadoraTopografica() {
           </div>
           <div>
             <label htmlFor="topography-spatial-search" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Buscar por nome ou EPSG</label>
-            <input id="topography-spatial-search" name="topography_spatial_search" type="search" autoComplete="off" value={spatialSearch} onChange={(event) => setSpatialSearch(event.target.value)} placeholder="Ex.: 31982, SIRGAS ou 22S" className={cn(geoFieldClass, 'min-h-10 w-full rounded-lg border border-zinc-200 px-3 text-sm dark:border-zinc-700')} />
+            <SearchField id="topography-spatial-search" name="topography_spatial_search" autoComplete="off" value={spatialSearch} onChange={(event) => setSpatialSearch(event.target.value)} placeholder="Ex.: 31982, SIRGAS ou 22S" />
           </div>
           <div>
             <label htmlFor="topography-spatial-reference" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Sistema de referência (SRC)</label>

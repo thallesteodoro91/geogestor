@@ -1,3 +1,5 @@
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { useListPageNavigation } from '../../hooks/useListPageNavigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,7 +10,6 @@ import {
   CheckCircle,
   Clock,
   FileText,
-  MagnifyingGlass,
   Plus,
   Warning,
   WarningCircle
@@ -22,7 +23,7 @@ import {
 import { cn } from '../../utils/cn';
 import { primaryActionButtonClass, secondarySmallActionButtonClass } from '../../utils/actionStyles';
 import { CustomSelect } from '../../components/CustomSelect';
-import { filterBarClass, filterSearchInputClass } from '../../utils/filterStyles';
+import { filterBarClass, filterClearButtonClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
 import { geoPanelClass } from '../../utils/geoTheme';
 import { apiClient } from '../../services/apiClient';
 import { getWorkStatusPresentation } from '../../utils/workStatus';
@@ -245,19 +246,18 @@ export function Licenciamento({
         </section>
       ) : null}
 
-      <div className={cn(filterBarClass, 'license-filters flex flex-col items-stretch gap-2 xl:flex-row xl:items-center')}>
-        <div className="relative min-w-0 flex-1 xl:max-w-md">
+      <section aria-label="Busca e filtros de licenças" className={cn(filterBarClass, filterRowClass, 'license-filters')}>
+        <div className={filterSearchSlotClass}>
           <label htmlFor="license-search" className="sr-only">Buscar licenças</label>
-          <MagnifyingGlass aria-hidden="true" className="absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input id="license-search" name="buscaLicenca" type="search" autoComplete="off" placeholder="Buscar por empreendimento, cliente, órgão ou licença…" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} className={cn(filterSearchInputClass, 'min-h-11 text-sm')} />
+          <SearchField id="license-search" name="buscaLicenca" autoComplete="off" placeholder="Buscar por empreendimento, cliente, órgão ou licença…" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-          <CustomSelect buttonClassName="min-h-11 text-sm" value={statusFilter} onChange={(value) => updateFilter('lic_status', value)} placeholder="Status: todos" ariaLabel="Filtrar licenças por status" className="min-w-0 flex-1" options={[{ label: 'Status: todos', value: '' }, ...LICENSE_STATUSES.map((status) => ({ label: status, value: status }))]} />
-          <CustomSelect buttonClassName="min-h-11 text-sm" value={tipoFilter} onChange={(value) => updateFilter('lic_tipo', value)} placeholder="Tipo: todos" ariaLabel="Filtrar licenças por tipo" className="min-w-0 flex-1" options={[{ label: 'Tipo: todos', value: '' }, { label: 'Licença Prévia — LP', value: 'LP' }, { label: 'Licença de Instalação — LI', value: 'LI' }, { label: 'Licença de Operação — LO', value: 'LO' }, { label: 'Renovação', value: 'Renovação' }, { label: 'Outros', value: 'Outros' }]} />
-          <CustomSelect buttonClassName="min-h-11 text-sm" value={vencimentoFilter} onChange={(value) => updateFilter('lic_vencimento', value)} placeholder="Vencimento: todos" ariaLabel="Filtrar licenças por vencimento" className="min-w-0 flex-1" options={[{ label: 'Vencimento: todos', value: '' }, { label: 'Próximos 30 dias', value: '30d' }, { label: 'Próximos 60 dias', value: '60d' }, { label: 'Próximos 90 dias', value: '90d' }, { label: 'Próximos 120 dias', value: '120d' }, { label: 'Vencidas', value: 'vencida' }]} />
-          {hasFilters && <button type="button" onClick={clearFilters} className={secondarySmallActionButtonClass}>Limpar filtros</button>}
+        <div className="flex min-w-0 flex-wrap gap-2">
+          <CustomSelect value={statusFilter} onChange={(value) => updateFilter('lic_status', value)} placeholder="Status: todos" ariaLabel="Filtrar licenças por status" className="min-w-[min(100%,10rem)] flex-1" options={[{ label: 'Status: todos', value: '' }, ...LICENSE_STATUSES.map((status) => ({ label: status, value: status }))]} />
+          <CustomSelect value={tipoFilter} onChange={(value) => updateFilter('lic_tipo', value)} placeholder="Tipo: todos" ariaLabel="Filtrar licenças por tipo" className="min-w-[min(100%,10rem)] flex-1" options={[{ label: 'Tipo: todos', value: '' }, { label: 'Licença Prévia — LP', value: 'LP' }, { label: 'Licença de Instalação — LI', value: 'LI' }, { label: 'Licença de Operação — LO', value: 'LO' }, { label: 'Renovação', value: 'Renovação' }, { label: 'Outros', value: 'Outros' }]} />
+          <CustomSelect value={vencimentoFilter} onChange={(value) => updateFilter('lic_vencimento', value)} placeholder="Vencimento: todos" ariaLabel="Filtrar licenças por vencimento" className="min-w-[min(100%,10rem)] flex-1" options={[{ label: 'Vencimento: todos', value: '' }, { label: 'Próximos 30 dias', value: '30d' }, { label: 'Próximos 60 dias', value: '60d' }, { label: 'Próximos 90 dias', value: '90d' }, { label: 'Próximos 120 dias', value: '120d' }, { label: 'Vencidas', value: 'vencida' }]} />
+          {hasFilters && <button type="button" onClick={clearFilters} className={filterClearButtonClass}>Limpar filtros</button>}
         </div>
-      </div>
+      </section>
 
       <p role="status" aria-live="polite" className="license-secondary min-h-5 text-sm">{licensesQuery.isError ? 'Não foi possível atualizar as licenças.' : licensesQuery.isFetching ? 'Atualizando licenças…' : `${numberFormatter.format(licensesQuery.data?.total || 0)} ${licensesQuery.data?.total === 1 ? 'licença encontrada' : 'licenças encontradas'}.`}</p>
       <p ref={resultsAnchor} tabIndex={-1} className="geo-focus-ring scroll-mt-28 text-sm text-text-secondary" role="status" aria-live="polite" aria-atomic="true">Página {licensesQuery.data?.page ?? licensePage} de {totalPages} · Intervalo {licensesQuery.data?.items.length ? ((licensesQuery.data.page - 1) * 25 + 1) : 0}–{licensesQuery.data?.items.length ? ((licensesQuery.data.page - 1) * 25 + licensesQuery.data.items.length) : 0}</p>
@@ -289,11 +289,19 @@ export function Licenciamento({
         </>
       )}
 
-      <nav aria-label="Paginação das licenças" className="flex flex-wrap items-center gap-3">
-        <p aria-live="polite" className="text-sm tabular-nums">Página {numberFormatter.format(licensePage)} de {numberFormatter.format(totalPages)} · {numberFormatter.format(licensesQuery.data?.total || 0)} {licensesQuery.data?.total === 1 ? 'resultado' : 'resultados'}. Esta lista mostra até 25 licenças por página.</p>
-        <button type="button" className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-4" disabled={licensePage <= 1 || licensesQuery.isFetching} onClick={() => { preparePage(licensePage - 1); const next = new URLSearchParams(searchParams); next.set('lic_page', String(licensePage - 1)); setSearchParams(next); }}>Anterior</button>
-        <button type="button" className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-4" disabled={licensePage >= totalPages || licensesQuery.isFetching} onClick={() => { preparePage(licensePage + 1); const next = new URLSearchParams(searchParams); next.set('lic_page', String(licensePage + 1)); setSearchParams(next); }}>Próxima</button>
-      </nav>
+      <ListPagination
+        label="Paginação das licenças"
+        page={licensePage}
+        totalPages={totalPages}
+        busy={licensesQuery.isFetching}
+        onPageChange={(nextPage) => {
+          preparePage(nextPage);
+          const next = new URLSearchParams(searchParams);
+          next.set('lic_page', String(nextPage));
+          setSearchParams(next);
+        }}
+        summary={<p>Página {numberFormatter.format(licensePage)} de {numberFormatter.format(totalPages)} · {numberFormatter.format(licensesQuery.data?.total ?? 0)} {(licensesQuery.data?.total ?? 0) === 1 ? 'resultado' : 'resultados'} · 25 por página</p>}
+      />
       <LicenseFormModal isOpen={showForm} onClose={() => !createMutation.isPending && setShowForm(false)} loading={createMutation.isPending} onSubmit={(payload) => createMutation.mutateAsync(payload).then(() => undefined)} />
     </div>
   );

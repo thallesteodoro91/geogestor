@@ -1,3 +1,4 @@
+import { ListPagination } from '../../components/ListPagination';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -244,7 +245,6 @@ export function AuditLogs() {
 
       {/* Main Filter & Feed Section */}
       <PageFilterBar
-        layout="compact"
         filtersOpen={showFilters}
         onFiltersToggle={() => setShowFilters((current) => !current)}
         onClear={() => {
@@ -347,11 +347,7 @@ export function AuditLogs() {
           </div>
         )}
         {auditQuery.data && auditQuery.data.totalPages > 1 ? (
-          <nav aria-label="Paginação dos logs" className="mt-6 flex items-center justify-between gap-4 border-t border-zinc-100 pt-5 dark:border-zinc-800">
-            <button type="button" disabled={page <= 1 || auditQuery.isFetching} onClick={() => changePage(Math.max(1, page - 1))} className={cn(secondarySmallActionButtonClass, 'disabled:cursor-not-allowed disabled:opacity-50')}>Anterior</button>
-            <span className="text-sm font-semibold tabular-nums text-zinc-500">Página {auditQuery.data.page} de {auditQuery.data.totalPages}</span>
-            <button type="button" disabled={page >= auditQuery.data.totalPages || auditQuery.isFetching} onClick={() => changePage(Math.min(auditQuery.data?.totalPages ?? page, page + 1))} className={cn(secondarySmallActionButtonClass, 'disabled:cursor-not-allowed disabled:opacity-50')}>Próxima</button>
-          </nav>
+          <ListPagination label="Paginação dos logs" page={auditQuery.data.page} totalPages={auditQuery.data.totalPages} onPageChange={changePage} busy={auditQuery.isFetching} />
         ) : null}
       </div>
 

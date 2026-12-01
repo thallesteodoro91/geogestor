@@ -1,8 +1,11 @@
+import { filterBarClass } from '../utils/filterStyles';
+import { SearchField } from '../components/SearchField';
+import { ListPagination } from '../components/ListPagination';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Buildings, MagnifyingGlass, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { Buildings, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import type { PropertyPayload } from '@geogestor/contracts/src/properties';
 import { Layout } from '../components/Layout';
 import { useListPageNavigation, useListUrlState } from '../hooks/useListPageNavigation';
@@ -316,9 +319,9 @@ export function Propriedades() {
         action={<button type="button" onClick={openCreate} className={headerPrimaryActionButtonClass}><span>Novo cadastro de propriedade</span><span className={headerPrimaryActionIconClass} aria-hidden="true"><Plus className="h-4 w-4" /></span></button>}
       />
 
-      <section aria-label="Filtros de propriedades" className="mb-5 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:grid-cols-[minmax(0,1fr)_minmax(220px,0.4fr)]">
-        <FormField htmlFor="property-search" label="Buscar propriedade"><div className="relative"><MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={17} aria-hidden="true" /><input id="property-search" name="property_search" type="search" autoComplete="off" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Nome, matrícula, CAR ou município…" className={cn(fieldClass, 'pl-9')} /></div></FormField>
-        <FormField htmlFor="property-client-filter" label="Cliente"><RemoteCombobox<Client> id="property-client-filter" name="property_client_filter" endpoint="/api/clientes/options" value={clientFilter} onChange={(nextValue) => { setClientFilter(nextValue); setPage(1); }} placeholder="Pesquisar cliente…" emptyLabel="Todos os clientes" /></FormField>
+      <section aria-label="Filtros de propriedades" className={cn(filterBarClass, 'mb-6 grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,0.4fr)]')}>
+        <FormField htmlFor="property-search" label="Buscar propriedade"><div className="relative"><SearchField id="property-search" name="property_search" autoComplete="off" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Nome, matrícula, CAR ou município…" /></div></FormField>
+        <FormField htmlFor="property-client-filter" label="Cliente"><RemoteCombobox<Client> id="property-client-filter" name="property_client_filter" density="form" endpoint="/api/clientes/options" value={clientFilter} onChange={(nextValue) => { setClientFilter(nextValue); setPage(1); }} placeholder="Pesquisar cliente…" emptyLabel="Todos os clientes" /></FormField>
       </section>
 
       <section aria-labelledby="property-list-title" className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -335,7 +338,7 @@ export function Propriedades() {
           ))}</div>}
       </section>
 
-      {lastPage > 1 && <nav aria-label="Paginação de propriedades" className="mt-4 flex flex-wrap items-center justify-end gap-3"><button type="button" disabled={page === 1} onClick={() => changePage(page - 1)} className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-4 disabled:opacity-40">Anterior</button><span className="text-sm tabular-nums">Página {page} de {lastPage}</span><button type="button" disabled={page === lastPage} onClick={() => changePage(page + 1)} className="geo-button-base geo-button-secondary geo-focus-ring min-h-11 px-4 disabled:opacity-40">Próxima</button></nav>}
+      {lastPage > 1 && <ListPagination label="Paginação de propriedades" page={page} totalPages={lastPage} onPageChange={changePage} busy={propertiesQuery.isFetching} />}
 
       {!showDiscardDialog && !showQuickClientModal && <Modal isOpen={isModalOpen} onClose={closeEditor} closeDisabled={saveMutation.isPending} title={editing ? 'Editar cadastro de propriedade' : 'Novo cadastro de propriedade'} maxWidth="max-w-3xl" initialFocusId={propertyInitialFocusId}>
         <form onSubmit={submit} className="space-y-5" noValidate>

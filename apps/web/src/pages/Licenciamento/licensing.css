@@ -10,12 +10,6 @@
 .dark .license-tone-danger { color: hsl(var(--brand-red-100)); background-color: hsl(var(--brand-red-900)); border-color: hsl(var(--brand-red-700)); }
 
 .licensing-surface, .licensing-dialog { min-width: 0; }
-.licensing-surface .license-filters .geo-dropdown-trigger[role="combobox"] {
-  height: auto; min-height: 2.75rem; padding-block: 0.625rem;
-}
-.licensing-surface .license-filters .geo-dropdown-trigger[role="combobox"] > span:first-child {
-  white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
-}
 .license-action { min-height: 2.75rem; transition: filter 150ms; }
 .license-action:hover:not(:disabled) { filter: brightness(0.95); }
 .dark .license-action:hover:not(:disabled) { filter: brightness(1.15); }
@@ -42,6 +36,17 @@
 .license-header-action.geo-button-primary:hover, .licensing-surface .geo-button-primary:hover, .licensing-dialog .geo-button-primary:hover { background-image: none; background-color: hsl(var(--brand-primary-700)); }
 .licensing-dialog :is(input, textarea)::placeholder,
 .licensing-surface input::placeholder { color: hsl(var(--text-muted)); opacity: 1; }
+.licensing-surface .license-filters .geo-dropdown-trigger[role="combobox"] {
+  padding-block: 0.25rem;
+}
+.licensing-surface .license-filters .geo-dropdown-trigger[role="combobox"] > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .licensing-surface .license-summary { container-type: inline-size; }
 .license-summary-groups { display: grid; }
 .license-summary-conditions { border-top: 1px solid hsl(var(--brand-border-soft)); }

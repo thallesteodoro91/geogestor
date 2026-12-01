@@ -1,3 +1,4 @@
+import { localNavigationButtonClass, localNavigationIconClass, localNavigationListClass } from '../../utils/localNavigationStyles';
 import { toast } from 'sonner';
 import { APP_PATHS, APP_ROUTES, appLinks } from '@geogestor/contracts';
 import { DatePickerField, FormSelect, TimePickerField } from '../../components/Form';
@@ -44,6 +45,7 @@ import {
 } from '@phosphor-icons/react';
 import { ClienteCentralControle } from './ClienteCentralControle';
 import { ClienteMapaCard } from './ClienteDetalhes/ClienteMapaCard';
+import { useClienteMapa } from './ClienteDetalhes/useClienteMapa';
 import { ClienteSecondaryTabs } from './ClienteDetalhes/ClienteSecondaryTabs';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
@@ -60,7 +62,7 @@ import { apiClient, apiFetch, ApiError } from '../../services/apiClient';
 import { listBudgetSummaries } from '../../services/budgets';
 import { primarySmallActionButtonClass, secondarySmallActionButtonClass } from '../../utils/actionStyles';
 import { cn } from '../../utils/cn';
-import { geoTabButtonClass, geoTabIconClass, geoTabListClass, type GeoTone } from '../../utils/geoTheme';
+import { type GeoTone } from '../../utils/geoTheme';
 import { isApprovedBudgetStatus } from '../../utils/budgetStatus';
 import { buildBudgetEditorPath } from '../Orcamentos/budgetNavigation';
 import { Modal } from '../../components/Modal';
@@ -274,6 +276,7 @@ export function ClienteDetalhes() {
   const [previewObjectUrl, setPreviewObjectUrl] = useState('');
   const [previewError, setPreviewError] = useState('');
   const [areaUnit, setAreaUnit] = useState<AreaUnit>('ha');
+  const { geoFiles: activeMapLayers, mappedAreaM2, isLoading: loadingMap, isError: mapError } = useClienteMapa(id);
   const [copiedContactField, setCopiedContactField] = useState<string | null>(null);
   const [showAlertasPopover, setShowAlertasPopover] = useState(false);
   const [isQualityAlertPulsing, setIsQualityAlertPulsing] = useState(false);
@@ -1033,8 +1036,12 @@ export function ClienteDetalhes() {
   const whatsappUrl = whatsappDigits
     ? `https://wa.me/${whatsappDigits.startsWith('55') ? whatsappDigits : `55${whatsappDigits}`}`
     : '';
-  const totalAreaMapeadaM2 = totalAreaCadastroM2;
-  const areaSource = totalAreaCadastroM2 > 0 ? 'Soma das propriedades cadastradas' : 'Sem área informada';
+  const hasActiveMap = activeMapLayers.length > 0;
+  const totalAreaMapeadaM2 = hasActiveMap ? mappedAreaM2 : totalAreaCadastroM2;
+  const areaSource = loadingMap ? 'Calculando área mapeada…'
+    : mapError ? 'Área mapeada indisponível'
+      : hasActiveMap ? mappedAreaM2 > 0 ? 'Área aproximada dos polígonos do mapa atual' : 'O mapa atual não contém polígonos com área'
+        : totalAreaCadastroM2 > 0 ? 'Área informada no cadastro das propriedades' : 'Sem área informada';
   const featuredProject = clientProjetos.find((project) => ['Ativo', 'Em Andamento'].includes(project.status || '')) || clientProjetos[0] || null;
   const featuredProjectLocation = featuredProperty
     ? [featuredProperty.cidade, featuredProperty.municipio].filter(Boolean).join(' / ') || fullAddressValue || 'Localidade não informada'
@@ -1320,8 +1327,8 @@ export function ClienteDetalhes() {
 
         </div>
 
-        <div className={cn(geoTabListClass, 'min-w-0 overflow-hidden')}>
-          <div className="flex w-full items-stretch gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Central do Cliente" aria-orientation="horizontal">
+        <div className="min-w-0">
+          <div className={localNavigationListClass} role="tablist" aria-label="Central do Cliente" aria-orientation="horizontal">
             {clientWorkspaceTabs.map((tab) => {
               const isActive = activeTab === tab.id;
 
@@ -1336,13 +1343,9 @@ export function ClienteDetalhes() {
                   tabIndex={isActive ? 0 : -1}
                   onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
                   onClick={() => handleTabChange(tab.id)}
-                  className={geoTabButtonClass(
-                    isActive,
-                    CLIENT_DETAIL_TAB_TONES[tab.id],
-                    'h-11 min-w-max shrink-0 touch-manipulation justify-center gap-1.5 px-3 text-[11px] sm:h-12 sm:text-xs 2xl:text-[13px]'
-                  )}
+                  className={localNavigationButtonClass(isActive, CLIENT_DETAIL_TAB_TONES[tab.id])}
                 >
-                  <span aria-hidden="true" className={geoTabIconClass(isActive, CLIENT_DETAIL_TAB_TONES[tab.id], 'h-8 w-8')}>
+                  <span aria-hidden="true" className={localNavigationIconClass(isActive, CLIENT_DETAIL_TAB_TONES[tab.id])}>
                     {tab.icon}
                   </span>
                   <span className="whitespace-nowrap">{tab.label}</span>
@@ -1369,11 +1372,20 @@ export function ClienteDetalhes() {
           aria-labelledby="cliente-tab-visao-geral"
           className="client-workspace-panel h-full min-w-0"
         >
-          <section aria-labelledby="client-followup-title" className="mb-5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-            <h2 id="client-followup-title" className="text-lg font-semibold text-zinc-950 dark:text-white">Acompanhamento do cliente</h2>
-            {loadingProjects || projectsError ? <ClientLoadState label="os prazos dos trabalhos" error={projectsError} onRetry={() => void reloadProjects()} /> : nextDeliveryProject ? <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-200"><strong>{nextDeliveryProject.dataEntrega!.slice(0,10) < clientToday() ? 'Prazo vencido' : 'Próximo prazo registrado'}: {formatClientDate(nextDeliveryProject.dataEntrega)}</strong><br /><Link className="geo-focus-ring inline-flex min-h-11 items-center rounded text-sky-800 underline dark:text-sky-300" to={appLinks.project(nextDeliveryProject.id)}>{nextDeliveryProject.nome}</Link></p> : <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Não há prazo registrado para os trabalhos em aberto.</p>}
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">As tarefas e a agenda abaixo apresentam os encaminhamentos efetivamente registrados.</p>
-          </section>
+          {!loadingProjects && !projectsError && nextDeliveryProject?.dataEntrega && (
+            <section aria-labelledby="client-followup-title" className="mb-5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+              <h2 id="client-followup-title" className="text-lg font-semibold text-zinc-950 dark:text-white">Acompanhamento do cliente</h2>
+              <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-200">
+                <strong>
+                  {nextDeliveryProject.dataEntrega.slice(0, 10) < clientToday() ? 'Prazo vencido' : 'Próximo prazo registrado'}: {formatClientDate(nextDeliveryProject.dataEntrega)}
+                </strong>
+                <br />
+                <Link className="geo-focus-ring inline-flex min-h-11 items-center rounded text-sky-800 underline dark:text-sky-300" to={appLinks.project(nextDeliveryProject.id)}>
+                  {nextDeliveryProject.nome}
+                </Link>
+              </p>
+            </section>
+          )}
           <ClienteCentralControle
             clienteId={id!}
             projetos={clientProjetos}
@@ -1616,12 +1628,14 @@ export function ClienteDetalhes() {
                   <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
                     <p className="flex min-w-0 items-center gap-1 text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] text-emerald-200/80">
                       <MapTrifold weight="duotone" className="h-3 w-3 shrink-0 text-emerald-400" />
-                      <span>Área Total Mapeada</span>
+                      <span>{!hasActiveMap && totalAreaCadastroM2 > 0 && !loadingMap && !mapError ? 'Área Total Cadastrada' : 'Área Total Mapeada'}</span>
                     </p>
                     <AreaUnitDropdown value={areaUnit} onChange={setAreaUnit} />
                   </div>
-                  <p className="text-2xl font-bold tracking-tight text-emerald-400">
-                    {formatAreaValue(totalAreaMapeadaM2, areaUnit)} {areaUnit === 'ha' ? 'ha' : 'm²'}
+                  <p className="text-2xl font-bold tracking-tight text-emerald-400" aria-live="polite">
+                    {loadingMap || mapError || totalAreaMapeadaM2 <= 0
+                      ? '—'
+                      : `${formatAreaValue(totalAreaMapeadaM2, areaUnit)} ${areaUnit === 'ha' ? 'ha' : 'm²'}`}
                   </p>
                   <p className="mt-1 text-[11px] font-semibold leading-snug text-emerald-100/50">{areaSource}</p>
                 </div>

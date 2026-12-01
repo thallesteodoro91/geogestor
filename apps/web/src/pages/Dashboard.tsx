@@ -1,10 +1,11 @@
+import { filterActionClass, filterActiveControlClass, filterControlClass } from '../utils/filterStyles';
 import { DashboardCashWidget, DashboardCompletionWidget, DashboardDeadlineWidget, DashboardProjectDistributionWidget } from './DashboardAuraWidgets';
 import { cn } from '../utils/cn';
 import { DatePickerField, FormSelect } from '../components/Form';
 import { appLinks, type ManagerialReport } from '@geogestor/contracts';
 import { startTransition, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Info } from '@phosphor-icons/react';
 import { apiClient } from '../services/apiClient';
 import { KpiTransparency } from '../components/KpiTransparency';
@@ -42,7 +43,6 @@ import coexistenceIcon from '../assets/magnific-icons/coexistence_10415362.svg';
 import projectFolderIcon from '../assets/magnific-icons/project_folder.svg';
 import mapIcon from '../assets/magnific-icons/map_3909526.svg';
 import stopwatchIcon from '../assets/magnific-icons/stopwatch_9527988.svg';
-import diplomaIcon from '../assets/magnific-icons/diploma_5172207.svg';
 import calendarIcon from '../assets/magnific-icons/calendar_5684639.svg';
 import blueprintIcon from '../assets/magnific-icons/blueprint_7504288.svg';
 
@@ -398,7 +398,6 @@ export function Dashboard() {
       contexto: string;
       data: Date;
       dateTime: string;
-      dataString: string;
       link: string;
     }> = [];
 
@@ -407,7 +406,6 @@ export function Dashboard() {
         const dateParts = t.dataLimite.split('-');
         if (dateParts.length === 3) {
           const date = new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, Number(dateParts[2]));
-          const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
           items.push({
             id: t.id,
             tipo: 'tarefa',
@@ -415,7 +413,6 @@ export function Dashboard() {
             contexto: t.projetoNome || t.clienteNome || 'Interno',
             data: date,
             dateTime: t.dataLimite,
-            dataString: formattedDate,
             link: appLinks.task(t.id)
           });
         }
@@ -427,7 +424,6 @@ export function Dashboard() {
         const dateParts = l.dataVencimento.split('-');
         if (dateParts.length >= 3) {
           const date = new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, Number(dateParts[2]));
-          const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
           items.push({
             id: l.id,
             tipo: 'licenca',
@@ -435,7 +431,6 @@ export function Dashboard() {
             contexto: l.projetoNome || 'Sem projeto',
             data: date,
             dateTime: l.dataVencimento.slice(0, 10),
-            dataString: formattedDate,
             link: appLinks.license(l.id)
           });
         }
@@ -444,8 +439,8 @@ export function Dashboard() {
 
     return items.sort((a, b) => a.data.getTime() - b.data.getTime()).slice(0, 5);
   }, [tasks, licencas]);
-  const [featuredDeadline, ...remainingDeadlines] = upcomingItems;
-  const featuredDeadlineStatus = featuredDeadline && getDaysLeftText(featuredDeadline.data);
+  const singleDeadline = upcomingItems.length === 1;
+  const deadlinePanelHeight = singleDeadline ? '' : 'min-h-[300px] sm:min-h-[340px] lg:min-h-[360px]';
   const failedWithoutData = (overviewError && !overview)
     || (statsError && !stats);
 
@@ -604,7 +599,7 @@ export function Dashboard() {
         
         {/* Próximos Vencimentos */}
         <div
-          className="geo-card col-span-1 flex min-h-[300px] flex-col justify-between p-5 sm:min-h-[340px] sm:p-6 lg:min-h-[360px] lg:p-8 xl:col-span-8"
+          className={`geo-card col-span-1 flex flex-col justify-between p-5 sm:p-6 lg:p-8 xl:col-span-8 ${deadlinePanelHeight}`}
         >
           <div>
             <div className="mb-5 flex items-center gap-3 sm:mb-6">
@@ -617,56 +612,27 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className="dashboard-deadline-list">
-              {featuredDeadline && featuredDeadlineStatus ? (
-                <DashboardDeadlineWidget
-                  title={featuredDeadline.titulo}
-                  context={featuredDeadline.contexto}
-                  kind={featuredDeadline.tipo === 'tarefa' ? 'Tarefa' : 'Licença'}
-                  date={featuredDeadline.data}
-                  dateTime={featuredDeadline.dateTime}
-                  days={featuredDeadlineStatus.days}
-                  status={featuredDeadlineStatus.text}
-                  href={featuredDeadline.link}
-                />
-              ) : (
+            <div className="dashboard-deadline-list" data-multiple={upcomingItems.length > 1}>
+              {upcomingItems.length > 0 ? upcomingItems.map((item, index) => {
+                const deadlineStatus = getDaysLeftText(item.data);
+                return (
+                  <DashboardDeadlineWidget
+                    key={`${item.tipo}-${item.id}`}
+                    title={item.titulo}
+                    context={item.contexto}
+                    kind={item.tipo === 'tarefa' ? 'Tarefa' : 'Licença'}
+                    date={item.data}
+                    dateTime={item.dateTime}
+                    days={deadlineStatus.days}
+                    status={deadlineStatus.text}
+                    href={item.link}
+                    compact={singleDeadline}
+                    featured={index === 0}
+                  />
+                );
+              }) : (
                 <div className="py-12 text-center text-zinc-600 dark:text-zinc-300 text-sm">
                   Nenhum vencimento pendente para os próximos dias.
-                </div>
-              )}
-              {remainingDeadlines.length > 0 && (
-                <div className="min-w-0 space-y-3">
-                  {remainingDeadlines.map((item) => {
-                    const daysBadge = getDaysLeftText(item.data);
-                    return (
-                      <Link
-                        key={`${item.tipo}-${item.id}`}
-                        to={item.link}
-                        aria-label={`Abrir ${item.tipo === 'tarefa' ? 'tarefa' : 'licença'}: ${item.titulo}`}
-                        className="geo-focus-ring flex items-center justify-between gap-4 rounded-2xl border border-zinc-100 bg-zinc-50 p-3 transition-colors hover:bg-zinc-100/50 dark:border-zinc-800/80 dark:bg-zinc-800/40 dark:hover:bg-zinc-800/70"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                            {item.tipo === 'tarefa' ? (
-                              <img src={calendarIcon} alt="" className="h-[22px] w-[22px] object-contain drop-shadow-[0_1px_1px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
-                            ) : (
-                              <img src={diplomaIcon} alt="" className="h-[26px] w-[26px] object-contain drop-shadow-[0_1px_1px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="truncate text-xs font-bold text-text-primary">{item.titulo}</h4>
-                            <p className="text-[10px] text-text-secondary truncate mt-0.5">{item.contexto}</p>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-3">
-                          <time dateTime={item.dateTime} className="text-[10px] text-text-secondary font-medium tabular-nums">{item.dataString}</time>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${daysBadge.className}`}>
-                            {daysBadge.text}
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
                 </div>
               )}
             </div>
@@ -675,7 +641,7 @@ export function Dashboard() {
 
         {/* Taxa de conclusão */}
         <div
-          className="geo-card col-span-1 flex min-h-[300px] flex-col p-5 sm:min-h-[340px] sm:p-6 lg:min-h-[360px] lg:p-8 xl:col-span-4"
+          className={`geo-card col-span-1 flex flex-col p-5 sm:p-6 lg:p-8 xl:col-span-4 ${deadlinePanelHeight}`}
           aria-busy={overviewFetching}
         >
           <div className="flex items-start justify-between gap-4">
@@ -704,7 +670,8 @@ export function Dashboard() {
               value={taskPeriod}
               onChange={(event) => changeTaskPeriod(event.target.value as TaskCompletionPeriod)}
               wrapperClassName="w-full"
-              className="geo-focus-ring"
+              className={filterControlClass}
+              density="form"
               searchable={false}
             >
               <option value="month">Este mês</option>
@@ -715,7 +682,7 @@ export function Dashboard() {
           </div>
 
           {taskPeriod === 'custom' && (
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
                 <label htmlFor="dashboard-task-start" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-text-muted">Data inicial</label>
                 <DatePickerField
@@ -811,18 +778,18 @@ export function Dashboard() {
                 value={projectScope}
                 onChange={(event) => updateDashboardFilters({ projetosEscopo: event.target.value, projetosTipo: null })}
                 wrapperClassName="min-w-[138px] flex-1"
-                className="geo-focus-ring"
+                className={filterControlClass}
                 searchable={false}
               >
                 <option value="active">Carteira atual</option>
                 <option value="all">Todos os projetos</option>
               </FormSelect>
-              <div className="flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800/60" role="group" aria-label="Agrupamento da distribuição de projetos">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Agrupamento da distribuição de projetos">
                 <button
                   type="button"
                   onClick={() => updateDashboardFilters({ projetosAgrupamento: 'macro' })}
                   aria-pressed={projetoFilterMode === 'macro'}
-                  className={`geo-focus-ring rounded-lg px-3 py-1 text-[10px] font-medium transition-[color,background-color,box-shadow] ${projetoFilterMode === 'macro' ? 'bg-white text-zinc-900 shadow dark:bg-zinc-700 dark:text-white' : 'text-zinc-600 hover:text-zinc-800 dark:text-zinc-300 dark:hover:text-white'}`}
+                  className={cn(filterActionClass, projetoFilterMode === 'macro' && filterActiveControlClass)}
                 >
                   Todos
                 </button>
@@ -830,7 +797,7 @@ export function Dashboard() {
                   type="button"
                   onClick={() => updateDashboardFilters({ projetosAgrupamento: 'unitario' })}
                   aria-pressed={projetoFilterMode === 'unitario'}
-                  className={`geo-focus-ring rounded-lg px-3 py-1 text-[10px] font-medium transition-[color,background-color,box-shadow] ${projetoFilterMode === 'unitario' ? 'bg-white text-zinc-900 shadow dark:bg-zinc-700 dark:text-white' : 'text-zinc-600 hover:text-zinc-800 dark:text-zinc-300 dark:hover:text-white'}`}
+                  className={cn(filterActionClass, projetoFilterMode === 'unitario' && filterActiveControlClass)}
                 >
                   Unitário
                 </button>
@@ -843,7 +810,7 @@ export function Dashboard() {
                   value={effectiveProjetoTipo}
                   onChange={(event) => updateDashboardFilters({ projetosTipo: event.target.value })}
                   wrapperClassName="w-full"
-                  className="geo-focus-ring cursor-pointer animate-in rounded-xl border border-zinc-200 bg-zinc-50 px-2 py-1.5 text-[10px] font-medium text-text-primary transition-[border-color,box-shadow] duration-200 fade-in zoom-in-95 dark:border-zinc-700/80 dark:bg-zinc-800/60"
+                  className={filterControlClass}
                 >
                   {availableProjectTypes.map((tipo) => (
                     <option key={tipo} value={tipo}>{tipo}</option>

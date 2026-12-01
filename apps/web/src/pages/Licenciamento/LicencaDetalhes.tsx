@@ -1,3 +1,4 @@
+import { localNavigationButtonClass, localNavigationListClass } from '../../utils/localNavigationStyles';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -173,8 +174,8 @@ export function LicencaDetalhes() {
 
       <div role="status" className={cn('mb-5 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium', `license-tone-${expiration.tone}`)}>{expiration.tone === 'danger' || expiration.tone === 'warning' ? <Warning aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" /> : expiration.tone === 'success' ? <CheckCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" /> : <FileText aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />}<span>{expiration.message}</span></div>
 
-      <div role="tablist" aria-label="Detalhes da licença" className="mb-5 flex overflow-x-auto border-b border-zinc-200 dark:border-zinc-800">
-        {tabs.map((tab, index) => <button key={tab} ref={(element) => { tabRefs.current[index] = element; }} id={`license-tab-${tab}`} type="button" role="tab" aria-selected={activeTab === tab} aria-controls={`license-panel-${tab}`} tabIndex={activeTab === tab ? 0 : -1} onKeyDown={(event) => handleTabKeyDown(event, index)} onClick={() => setActiveTab(tab)} className={cn('min-h-11 shrink-0 border-b-2 px-4 text-xs font-semibold transition-[border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500', activeTab === tab ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white')}>{tabLabels[tab]}{tab === 'conditions' && <span className="ml-2 rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] dark:bg-zinc-800">{license.condicionantes.length}</span>}</button>)}
+      <div role="tablist" aria-label="Detalhes da licença" className={cn(localNavigationListClass, 'mb-5')}>
+        {tabs.map((tab, index) => <button key={tab} ref={(element) => { tabRefs.current[index] = element; }} id={`license-tab-${tab}`} type="button" role="tab" aria-selected={activeTab === tab} aria-controls={`license-panel-${tab}`} tabIndex={activeTab === tab ? 0 : -1} onKeyDown={(event) => handleTabKeyDown(event, index)} onClick={() => setActiveTab(tab)} className={localNavigationButtonClass(activeTab === tab, 'warning')}>{tabLabels[tab]}{tab === 'conditions' && <span className="rounded-full bg-zinc-100 px-1.5 py-0.5 text-xs tabular-nums dark:bg-zinc-800">{license.condicionantes.length}</span>}</button>)}
       </div>
 
       <section id="license-panel-overview" role="tabpanel" aria-labelledby="license-tab-overview" hidden={activeTab !== 'overview'} className="grid grid-cols-1 gap-5 lg:grid-cols-3">

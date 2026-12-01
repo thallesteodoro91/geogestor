@@ -108,12 +108,31 @@ html:not(.dark) .aura-widget.dashboard-aura--cash {
 
 .dashboard-deadline-list {
   display: grid;
-  align-items: start;
   gap: 12px;
 }
 
-@media (min-width: 640px) {
-  .dashboard-deadline-list:has(> :nth-child(2)) { grid-template-columns: minmax(164px, 200px) minmax(0, 1fr); }
+.dashboard-deadline-list[data-multiple="true"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
+}
+
+.aura-widget.aura-attention.dashboard-aura--deadline-single {
+  width: 100%;
+  max-width: 440px;
+  min-height: 0;
+  padding: 14px 16px;
+  gap: 8px;
+}
+
+@container (width >= 240px) {
+  .dashboard-aura--deadline-single .aura-attention__reading {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .dashboard-aura--deadline-single .aura-attention__relative {
+    grid-row: span 2;
+    align-self: center;
+  }
 }
 
 .dashboard-aura--distribution {

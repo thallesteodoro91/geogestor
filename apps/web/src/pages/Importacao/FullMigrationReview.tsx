@@ -2,6 +2,7 @@ import { ArrowsClockwise, CaretDown, CaretUp, CheckCircle, Info, WarningCircle, 
 import { useState } from 'react';
 import type { FullMigrationIssue, FullMigrationPreview, FullMigrationResult, ReconciliationItem } from './fullMigration';
 import { FormSelect } from '../../components/Form';
+import { ListPagination } from '../../components/ListPagination';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../services/apiClient';
 
@@ -23,13 +24,18 @@ function useIssuePage(preview: FullMigrationPreview, kind: 'blocking' | 'general
 }
 
 function IssuePager({ data, label }: { data: ReturnType<typeof useIssuePage>; label: string }) {
-  return <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
-    <span>{data.pending ? 'Carregando pendências…' : data.error ? 'Não foi possível carregar. Tente consultar esta página novamente.' : `Página ${data.page} de ${data.pages} · ${data.total} avisos`}</span>
-    <div className="flex gap-2">
-      <button type="button" aria-label={`Página anterior de ${label}`} className="geo-focus-ring rounded border px-3 py-2 hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800" disabled={data.pending || data.page <= 1} onClick={() => data.go(data.page - 1)}>Anterior</button>
-      <button type="button" aria-label={`Próxima página de ${label}`} className="geo-focus-ring rounded border px-3 py-2 hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800" disabled={data.pending || data.page >= data.pages} onClick={() => data.go(data.page + 1)}>Próxima</button>
-    </div>
-  </div>;
+  return (
+    <ListPagination
+      label={`Paginação de ${label}`}
+      page={data.page}
+      totalPages={data.pages}
+      onPageChange={data.go}
+      busy={data.pending}
+      previousLabel={`Página anterior de ${label}`}
+      nextLabel={`Próxima página de ${label}`}
+      summary={<p aria-live="polite">{data.pending ? 'Carregando pendências…' : data.error ? 'Não foi possível carregar. Tente consultar esta página novamente.' : `Página ${data.page} de ${data.pages} · ${data.total} avisos`}</p>}
+    />
+  );
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });

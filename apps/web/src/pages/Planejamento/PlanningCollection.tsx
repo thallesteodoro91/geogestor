@@ -1,6 +1,6 @@
+import { ListPagination } from '../../components/ListPagination';
 import React, { useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { secondarySmallActionButtonClass } from '../../utils/actionStyles';
 
 export function PlanningCollection<T extends { id: string }>({ items, name, label, kind, children, className, as: Tag = 'div', focusItemId }: {
   items: T[]; name: string; label: string; kind: string; children: (item: T) => ReactNode;
@@ -26,12 +26,14 @@ export function PlanningCollection<T extends { id: string }>({ items, name, labe
   };
   return <React.Fragment>
     <Tag className={className}>{items.slice((page - 1) * pageSize, page * pageSize).map(children)}</Tag>
-    {totalPages > 1 ? <nav aria-label={`Paginação de ${label}`} className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p ref={summary} tabIndex={-1} role="status" className="geo-focus-ring rounded text-xs tabular-nums text-zinc-600 dark:text-zinc-300">{label}: página {page} de {totalPages} · {items.length} registros</p>
-      <div className="flex gap-2">
-        <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)} className={secondarySmallActionButtonClass} aria-label={`Página anterior de ${label}`}>Anterior</button>
-        <button type="button" disabled={page === totalPages} onClick={() => changePage(page + 1)} className={secondarySmallActionButtonClass} aria-label={`Próxima página de ${label}`}>Próxima</button>
-      </div>
-    </nav> : null}
+    {totalPages > 1 ? <ListPagination
+      label={`Paginação de ${label}`}
+      page={page}
+      totalPages={totalPages}
+      onPageChange={changePage}
+      previousLabel={`Página anterior de ${label}`}
+      nextLabel={`Próxima página de ${label}`}
+      summary={<p ref={summary} tabIndex={-1} role="status" className="geo-focus-ring rounded">{label}: página {page} de {totalPages} · {items.length} registros</p>}
+    /> : null}
   </React.Fragment>;
 }

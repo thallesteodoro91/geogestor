@@ -1,3 +1,6 @@
+import { localNavigationButtonClass, localNavigationIconClass, localNavigationListClass } from '../../utils/localNavigationStyles';
+import { filterBarClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
 import { ProjectFinanceWidgets } from './ProjectFinanceWidgets';
 import { toast } from 'sonner';
 import { APP_ROUTES, appLinks } from '@geogestor/contracts';
@@ -14,7 +17,7 @@ import { getTaskPriorityTone } from '../../utils/taskPriority';
 import { geoViewTransition } from '../../utils/motion';
 import { primarySmallActionButtonClass, secondarySmallActionButtonClass } from '../../utils/actionStyles';
 import { cn } from '../../utils/cn';
-import { geoFieldClass, geoPurpleSurfaceClass, geoTabButtonClass, geoTabIconClass, geoTabListClass } from '../../utils/geoTheme';
+import { geoFieldClass, geoPurpleSurfaceClass } from '../../utils/geoTheme';
 import { invalidateFinancialQueries } from '../../utils/invalidateFinancialQueries';
 import { ProjectFormModal, type ProjectFormSavedRecord } from './ProjectFormModal';
 import { demandReturn } from '../Ambiental/environmentalNavigation';
@@ -54,7 +57,6 @@ import {
   Copy,
   ListChecks,
   PencilSimple,
-  MagnifyingGlass,
   WarningCircle
 } from '@phosphor-icons/react';
 
@@ -1039,7 +1041,7 @@ export function ProjetoDetalhes() {
         <h2 id="project-workspace-heading" className="sr-only">Área de trabalho do projeto</h2>
         <div className="sticky top-[65px] z-20 rounded-t-2xl border-b border-brand-border bg-brand-surface/95 p-3 shadow-sm backdrop-blur sm:p-4 md:top-0">
           <div className="relative">
-          <div role="tablist" aria-label="Abas de detalhes do projeto" className={cn(geoTabListClass, 'hide-scrollbar flex gap-2 overflow-x-auto pr-8 sm:pr-0')}>
+          <div role="tablist" aria-label="Abas de detalhes do projeto" className={cn(localNavigationListClass, 'pr-8 scroll-pr-8 sm:pr-0 sm:scroll-pr-0')}>
             <button 
               ref={(node) => { tabRefs.current.tarefas = node; }}
               id="project-detail-tab-tarefas"
@@ -1050,9 +1052,9 @@ export function ProjetoDetalhes() {
               tabIndex={activeTab === 'tarefas' ? 0 : -1}
               onClick={() => activateTab('tarefas')}
               onKeyDown={(event) => handleTabKeyDown(event, 'tarefas')}
-              className={geoTabButtonClass(activeTab === 'tarefas', 'system', 'shrink-0 px-4 py-2.5')}
+              className={localNavigationButtonClass(activeTab === 'tarefas', 'system')}
             >
-              <span aria-hidden="true" className={geoTabIconClass(activeTab === 'tarefas', 'system')}><CheckSquare weight={activeTab === 'tarefas' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+              <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'tarefas', 'system')}><CheckSquare weight={activeTab === 'tarefas' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
               Tarefas do projeto ({tarefas.length})
             </button>
             <button 
@@ -1065,9 +1067,9 @@ export function ProjetoDetalhes() {
               tabIndex={activeTab === 'arquivos' ? 0 : -1}
               onClick={() => activateTab('arquivos')}
               onKeyDown={(event) => handleTabKeyDown(event, 'arquivos')}
-              className={geoTabButtonClass(activeTab === 'arquivos', 'field', 'shrink-0 px-4 py-2.5')}
+              className={localNavigationButtonClass(activeTab === 'arquivos', 'field')}
             >
-              <span aria-hidden="true" className={geoTabIconClass(activeTab === 'arquivos', 'field')}><Folder weight={activeTab === 'arquivos' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+              <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'arquivos', 'field')}><Folder weight={activeTab === 'arquivos' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
               Documentos ({projetoFiles.length})
             </button>
             <button 
@@ -1080,9 +1082,9 @@ export function ProjetoDetalhes() {
               tabIndex={activeTab === 'financeiro' ? 0 : -1}
               onClick={() => activateTab('financeiro')}
               onKeyDown={(event) => handleTabKeyDown(event, 'financeiro')}
-              className={geoTabButtonClass(activeTab === 'financeiro', 'finance', 'shrink-0 px-4 py-2.5')}
+              className={localNavigationButtonClass(activeTab === 'financeiro', 'finance')}
             >
-              <span aria-hidden="true" className={geoTabIconClass(activeTab === 'financeiro', 'finance')}><CurrencyDollar weight={activeTab === 'financeiro' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+              <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'financeiro', 'finance')}><CurrencyDollar weight={activeTab === 'financeiro' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
               Financeiro · {projectDespesas.length} {projectDespesas.length === 1 ? 'despesa' : 'despesas'}
             </button>
           </div>
@@ -1209,11 +1211,10 @@ export function ProjetoDetalhes() {
                   </AnimatePresence>
 
                   {tarefas.length >= 10 && (
-                    <div className="mb-4 grid gap-3 rounded-xl border border-brand-border bg-brand-surface-subtle p-3 md:grid-cols-[minmax(12rem,1fr)_auto_auto]" aria-label="Filtros do checklist">
+                    <div className={cn(filterBarClass, 'mb-4 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]')} aria-label="Filtros do checklist">
                       <label className="relative min-w-0">
                         <span className="sr-only">Buscar tarefas</span>
-                        <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                        <input id="project-task-search" name="taskSearch" type="search" autoComplete="off" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Buscar tarefas…" className={cn(projectDetailFieldClass, 'pl-9')} />
+                        <SearchField id="project-task-search" name="taskSearch" autoComplete="off" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Buscar tarefas…" />
                       </label>
                       <label>
                         <span className="sr-only">Filtrar tarefas por situação</span>
@@ -1366,11 +1367,10 @@ export function ProjetoDetalhes() {
                 </div>
 
                 {projetoFiles.length >= 10 && (
-                  <div className="mb-4 grid gap-3 rounded-xl border border-brand-border bg-brand-surface-subtle p-3 sm:grid-cols-[minmax(12rem,1fr)_auto]" aria-label="Filtros de documentos">
+                  <div className={cn(filterBarClass, 'mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]')} aria-label="Filtros de documentos">
                     <label className="relative min-w-0">
                       <span className="sr-only">Buscar documentos</span>
-                      <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                      <input id="project-file-search" name="fileSearch" type="search" autoComplete="off" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Buscar documentos…" className={cn(projectDetailFieldClass, 'pl-9')} />
+                      <SearchField id="project-file-search" name="fileSearch" autoComplete="off" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Buscar documentos…" />
                     </label>
                     <label>
                       <span className="sr-only">Filtrar documentos por tipo</span>
@@ -1612,7 +1612,7 @@ export function ProjetoDetalhes() {
                     <button
                       type="submit"
                       disabled={financialDecisionMutation.isPending}
-                      className={cn(primarySmallActionButtonClass, 'shrink-0 px-4 py-2.5')}
+                      className={cn(primarySmallActionButtonClass)}
                     >
                       {financialDecisionMutation.isPending ? 'Registrando…' : 'Registrar decisão'}
                     </button>
@@ -1710,11 +1710,10 @@ export function ProjetoDetalhes() {
                     <h3 className="mb-4 text-base font-semibold text-zinc-950 dark:text-white">Detalhamento de custos</h3>
 
                     {projectDespesas.length >= 10 && (
-                      <div className="mb-4 grid gap-3 rounded-xl border border-brand-border bg-brand-surface-subtle p-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filtros de despesas">
+                      <div className={cn(filterBarClass, 'mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4')} aria-label="Filtros de despesas">
                         <label className="relative min-w-0 sm:col-span-2">
                           <span className="sr-only">Buscar despesas</span>
-                          <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                          <input id="project-expense-search" name="expenseSearch" type="search" autoComplete="off" value={expenseSearch} onChange={(event) => setExpenseSearch(event.target.value)} placeholder="Buscar despesas…" className={cn(projectDetailFieldClass, 'pl-9')} />
+                          <SearchField id="project-expense-search" name="expenseSearch" autoComplete="off" value={expenseSearch} onChange={(event) => setExpenseSearch(event.target.value)} placeholder="Buscar despesas…" />
                         </label>
                         <label>
                           <span className="sr-only">Filtrar despesas por categoria</span>

@@ -4,11 +4,12 @@ import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { e2eEvidenceRoot } from './support/runtime';
 
 test.setTimeout(240000);
 const requireApi = createRequire(path.resolve('apps/api/package.json'));
 const { createClient } = requireApi('@libsql/client');
-const evidence = path.resolve('docs/auditorias/2026-10-13-jornada-datas/evidencias');
+const evidence = e2eEvidenceRoot();
 const apiOrigin = `http://127.0.0.1:${process.env.GEOGESTOR_E2E_API_PORT}`;
 const tabs = ['visao-geral', 'propriedades', 'servicos', 'ambiental', 'orcamentos', 'financeiro', 'arquivos'];
 const tokens = new WeakMap<Page, string>();
@@ -61,6 +62,10 @@ test('datas da jornada em destaque, temas, largura estreita e filtros preservado
   await page.setViewportSize({width:scenario.width,height:960});await open(page,fixture.client);await page.evaluate(theme=>document.documentElement.classList.toggle('dark',theme==='dark'),scenario.theme);
   const timeline=page.locator('section').filter({has:page.getByRole('heading',{name:/^Jornada do cliente/})}).last();await expect(timeline.locator('article')).toHaveCount(4);
   const dates=timeline.locator('article time');await expect(dates).toHaveCount(4);await expect(dates.first()).toHaveText('20/10/2026');
+  const separations = await timeline.locator('article').evaluateAll((articles) => articles.slice(1).map((article, index) =>
+    article.getBoundingClientRect().top - articles[index].getBoundingClientRect().bottom
+  ));
+  for (const separation of separations) expect(separation).toBeGreaterThanOrEqual(24);
   const styles=await dates.first().evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),article=el.closest('article')!,title=article.querySelector('h3')!;return {fontSize:s.fontSize,fontWeight:s.fontWeight,color:s.color,background:s.backgroundColor,beforeTitle:r.bottom<title.getBoundingClientRect().top,overflow:article.scrollWidth-article.clientWidth};});
   expect(styles.fontSize).toBe('16px');expect(Number(styles.fontWeight)).toBeGreaterThanOrEqual(600);expect(styles.beforeTitle).toBe(true);expect(styles.overflow).toBeLessThanOrEqual(1);
   const axe=await new AxeBuilder({page}).include('#cliente-panel-visao-geral').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(axe.violations).toEqual([]);

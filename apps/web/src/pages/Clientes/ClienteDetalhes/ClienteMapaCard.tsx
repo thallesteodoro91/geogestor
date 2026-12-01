@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SearchField } from '../../../components/SearchField';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import L from 'leaflet';
@@ -7,25 +8,19 @@ import markerIconUrl from 'leaflet/dist/images/marker-icon.png';
 import markerIconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png';
 import {
-  CheckCircle,
   Crosshair,
   Eye,
-  EyeSlash,
-  FilePdf,
-  FileText,
-  MapPin,
   MapTrifold,
   Spinner,
-  Trash,
   UploadSimple
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MapBaseNotice } from '../../../components/maps/MapBaseNotice';
-import { Modal } from '../../../components/Modal';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { FormSelect } from '../../../components/Form';
 import { createBaseTileLayer, createNeutralGridLayer } from '../../../utils/mapTiles';
 import { apiFetch } from '../../../services/apiClient';
-import { loadPdfMake } from '../../../utils/loadPdfMake';
+import { useClienteMapa, type ClienteGeoFileItem } from './useClienteMapa';
 import { primarySmallActionButtonClass, secondarySmallActionButtonClass } from '../../../utils/actionStyles';
 import { cn } from '../../../utils/cn';
 import {
@@ -47,57 +42,12 @@ L.Icon.Default.mergeOptions({
 
 type AreaUnit = 'ha' | 'm2';
 
-const formatFileSize = (sizeBytes: number) => {
-  if (sizeBytes >= 1024 * 1024) return `${(sizeBytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(sizeBytes / 1024).toFixed(1)} KB`;
-};
-
 function formatAreaValue(areaM2: number, unit: AreaUnit) {
   const value = unit === 'ha' ? areaM2 / 10000 : areaM2;
   return new Intl.NumberFormat('pt-BR', {
     minimumFractionDigits: unit === 'ha' ? 2 : 0,
     maximumFractionDigits: unit === 'ha' ? 2 : 0
   }).format(value);
-}
-
-interface ClienteGeoFileItem {
-  contentKind?: 'vector';
-  id: string;
-  documentId: string;
-  projectId?: string | null;
-  fileName: string;
-  name?: string;
-  type: string;
-  format?: string;
-  data?: object | null;
-  status?: 'ready' | 'needs_crs' | 'needs_review' | 'error';
-  sourceCrs?: string | null;
-  sourceEpsg?: number | null;
-  featureCount?: number;
-  vertexCount?: number;
-  geometryTypes?: string[];
-  bbox?: [number, number, number, number] | null;
-  representativePoint?: { latitude: number; longitude: number } | null;
-  projectLocation?: { latitude: number; longitude: number } | null;
-  locationDifferenceM?: number | null;
-  areaM2?: number | null;
-  perimeterM?: number | null;
-  warnings?: string[];
-  topologyIssues?: Array<{ code: string; severity: 'info' | 'warning' | 'blocking'; message: string; featureIndex?: number; repairAvailable?: boolean }>;
-  repairs?: string[];
-  errorMessage?: string | null;
-  processingStage?: string;
-  processingProgress?: number;
-  sourceDetection?: string | null;
-  crsConfidence?: 'high' | 'medium' | 'low' | null;
-  axisOrder?: 'longitude-latitude' | 'latitude-longitude';
-  representativePointMethod?: string | null;
-  simplifiedForDisplay?: boolean;
-  precisionCacheBytes?: number;
-  displayCacheBytes?: number;
-  visible?: boolean;
-  color?: string;
-  opacity?: number;
 }
 
 interface CrsCatalogItem {
@@ -132,45 +82,6 @@ interface CrsPreviewResult {
   }>;
 }
 
-interface TechnicalHistoryEvent {
-  id: string;
-  description: string;
-  createdAt: string;
-  type: string;
-}
-
-interface TechnicalReportData {
-  error?: string;
-  fileName?: string;
-  layer?: string;
-  relativePath?: string;
-  importedAt?: string;
-  result?: string;
-  format?: string;
-  layersFound?: string[];
-  ignoredRasterLayers?: string[];
-  sourceCrs?: string;
-  sourceDetection?: string;
-  crsConfidence?: string;
-  targetCrs?: string;
-  axisOrder?: string;
-  featureCount?: number;
-  vertexCount?: number;
-  geometryTypes?: string[];
-  bbox?: unknown;
-  representativePoint?: unknown;
-  areaM2?: number;
-  perimeterM?: number;
-  distanceToProjectM?: number | null;
-  originalSizeBytes?: number;
-  cache?: { precisionBytes?: number; displayBytes?: number };
-  metricMethod?: string;
-  warnings?: string[];
-  topologyIssues?: Array<{ message: string }>;
-  simplifiedForDisplay?: boolean;
-  history?: TechnicalHistoryEvent[];
-}
-
 export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { clienteId: string; clienteNome: string; className?: string }) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -197,23 +108,8 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
   const [processingDocumentId, setProcessingDocumentId] = useState<string | null>(null);
   const [processingProgress, setProcessingProgress] = useState<{ stage: string; progress: number; cancelRequested?: boolean } | null>(null);
   const [axisSelections, setAxisSelections] = useState<Record<string, 'longitude-latitude' | 'latitude-longitude'>>({});
-  const [locationPreview, setLocationPreview] = useState<null | {
-    layer: ClienteGeoFileItem;
-    projectName: string;
-    fileName: string;
-    layerName: string;
-    current: { latitude: number; longitude: number } | null;
-    proposed: { latitude: number; longitude: number };
-    distanceM: number | null;
-    sourceCrs: string | null;
-    targetCrs: string;
-    method: string;
-  }>(null);
-  const [locationWarningThresholdM, setLocationWarningThresholdM] = useState(() => {
-    const stored = Number(localStorage.getItem('geogestor:location-warning-m'));
-    return Number.isFinite(stored) && stored >= 0 ? stored : 100;
-  });
-  const [technicalReport, setTechnicalReport] = useState<{ layer: ClienteGeoFileItem; report: TechnicalReportData } | null>(null);
+  const [pendingUpload, setPendingUpload] = useState<{ file: File; expectedLayerIds: string[] } | null>(null);
+  const uploadInProgress = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: crsCatalog = [] } = useQuery<CrsCatalogItem[]>({
@@ -250,7 +146,6 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
 
   useEffect(() => { localStorage.setItem('geogestor:crs-favorites', JSON.stringify(favoriteCrs)); }, [favoriteCrs]);
   useEffect(() => { localStorage.setItem('geogestor:crs-recents', JSON.stringify(recentCrs)); }, [recentCrs]);
-  useEffect(() => { localStorage.setItem('geogestor:location-warning-m', String(locationWarningThresholdM)); }, [locationWarningThresholdM]);
 
   const reloadBaseMap = useCallback(() => {
     const map = mapInstanceRef.current;
@@ -284,29 +179,17 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
     if (mapInstanceRef.current) reloadBaseMap();
   }, [reloadBaseMap]);
 
-  const { data: geoFiles = [], isLoading } = useQuery<ClienteGeoFileItem[]>({
-    queryKey: ['cliente-geo', clienteId],
-    queryFn: async () => {
-      const res = await apiFetch(`/api/arquivos/cliente/${clienteId}/geo`);
-      if (!res.ok) return [];
-      const data = await res.json();
-      return data.geoFeatures || [];
-    },
-    enabled: !!clienteId
-  });
+  const { geoFiles, reviewLayers, expectedLayerIds, mappedAreaM2, isLoading, isError } = useClienteMapa(clienteId);
   const geoFilesRef = useRef(geoFiles);
-
-  useEffect(() => {
-    geoFilesRef.current = geoFiles;
-  }, [geoFiles]);
-  const mappedAreaM2 = useMemo(() => geoFiles.reduce((sum, item) => sum + Number(item.areaM2 || 0), 0), [geoFiles]);
+  useEffect(() => { geoFilesRef.current = geoFiles; }, [geoFiles]);
 
   const uploadFileMutation = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, expectedLayerIds }: { file: File; expectedLayerIds: string[] }) => {
       const formData = new FormData();
       formData.append('clienteId', clienteId);
       formData.append('category', 'Mapas');
       formData.append('uploadPurpose', 'vector-survey');
+      formData.append('expectedClientMapLayerIds', JSON.stringify(expectedLayerIds));
       formData.append('file', file);
 
       const res = await apiFetch('/api/arquivos/upload/stream', {
@@ -324,76 +207,49 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
       const attention = layers.find((layer) => layer.status === 'needs_crs' || layer.status === 'needs_review');
       const failed = layers.find((layer) => layer.status === 'error');
       if (failed) toast.error(`Arquivo armazenado, mas a camada não foi processada: ${failed.errorMessage || 'verifique o arquivo.'}`);
-      else if (attention) toast.warning('Arquivo armazenado. Confirme o SRC ou a ordem dos eixos para posicionar a camada.');
+      else if (attention) toast.warning('O levantamento precisa de revisão antes de entrar no mapa.');
       else if (layers.length) toast.success('Levantamento vetorial processado e posicionado no mapa.');
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['cliente-arquivos', clienteId] });
-        queryClient.invalidateQueries({ queryKey: ['cliente-geo', clienteId] });
-        queryClient.invalidateQueries({ queryKey: ['cliente-central-arquivos', clienteId] });
-        queryClient.invalidateQueries({ queryKey: ['cliente-historico', clienteId] });
-      }, 10);
     },
     onError: (err: Error) => {
       toast.error(`Não foi possível importar o levantamento vetorial: ${err.message}`);
     },
-    onSettled: () => {
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['cliente-arquivos', clienteId] }),
+        queryClient.invalidateQueries({ queryKey: ['cliente-geo', clienteId] }),
+        queryClient.invalidateQueries({ queryKey: ['cliente-central-arquivos', clienteId] }),
+        queryClient.invalidateQueries({ queryKey: ['cliente-historico', clienteId] })
+      ]);
+      uploadInProgress.current = false;
       setIsUploading(false);
     }
   });
 
-  const layerActionMutation = useMutation({
-    mutationFn: async (input: { layer: ClienteGeoFileItem; action: 'process' | 'style' | 'remove' | 'use-location' | 'undo-location' | 'repair' | 'undo-repair'; visible?: boolean; color?: string; opacity?: number }) => {
-      const { layer } = input;
-      const endpoint = input.action === 'process'
-        ? `/api/arquivos/geospatial/${layer.documentId}/process`
-        : input.action === 'use-location'
-          ? `/api/arquivos/geospatial/${layer.id}/use-location`
-          : input.action === 'undo-location'
-            ? `/api/arquivos/geospatial/${layer.id}/undo-location`
-            : input.action === 'repair'
-              ? `/api/arquivos/geospatial/${layer.id}/repair`
-              : input.action === 'undo-repair'
-                ? `/api/arquivos/geospatial/${layer.id}/undo-repair`
-          : `/api/arquivos/geospatial/${layer.id}`;
-      const body = input.action === 'process'
-        ? {
-            sourceCrs: crsSelections[layer.documentId] || layer.sourceCrs || 'EPSG:4326',
-            axisOrder: axisSelections[layer.documentId] || 'longitude-latitude'
-          }
-        : { visible: input.visible, color: input.color, opacity: input.opacity };
-      const res = await apiFetch(endpoint, {
-        method: input.action === 'remove' ? 'DELETE' : input.action === 'style' ? 'PATCH' : 'POST',
-        headers: input.action === 'remove' || ['use-location', 'undo-location', 'repair', 'undo-repair'].includes(input.action) ? undefined : { 'Content-Type': 'application/json' },
-        body: input.action === 'remove' || ['use-location', 'undo-location', 'repair', 'undo-repair'].includes(input.action) ? undefined : JSON.stringify(body)
+  const processLayerMutation = useMutation({
+    mutationFn: async (layer: ClienteGeoFileItem) => {
+      const sameDocument = new Set((queryClient.getQueryData<ClienteGeoFileItem[]>(['cliente-geo', clienteId]) ?? [])
+        .filter((item) => item.documentId === layer.documentId).map((item) => item.id));
+      const res = await apiFetch(`/api/arquivos/geospatial/${layer.documentId}/process`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sourceCrs: crsSelections[layer.documentId] || layer.sourceCrs || 'EPSG:4326',
+          axisOrder: axisSelections[layer.documentId] || 'longitude-latitude',
+          expectedClientMapLayerIds: expectedLayerIds.filter((id) => !sameDocument.has(id))
+        })
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Não foi possível atualizar a camada.');
-      }
-      return res.json();
-    },
-    onSuccess: (_response, input) => {
-      queryClient.invalidateQueries({ queryKey: ['cliente-geo', clienteId] });
-      if (input.action === 'use-location') {
-        queryClient.invalidateQueries({ queryKey: ['projetos', clienteId] });
-        toast.success('Localização representativa aplicada ao projeto.');
-      }
-      if (input.action === 'undo-location') toast.success('Localização anterior do projeto restaurada.');
-      if (input.action === 'repair') toast.success('Reparos topológicos seguros aplicados.');
-      if (input.action === 'undo-repair') toast.success('Reparo topológico desfeito.');
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || 'Não foi possível atualizar o levantamento.');
     },
     onError: (error: Error) => toast.error(error.message),
-    onMutate: (input) => {
-      if (input.action === 'process') {
-        setProcessingDocumentId(input.layer.documentId);
-        setProcessingProgress({ stage: 'enviado', progress: 0 });
-      }
+    onMutate: (layer) => {
+      setProcessingDocumentId(layer.documentId);
+      setProcessingProgress({ stage: 'enviado', progress: 0 });
     },
-    onSettled: (_data, _error, input) => {
-      if (input.action === 'process') {
-        setProcessingProgress((current) => current?.stage === 'erro' ? current : { stage: 'concluido', progress: 100 });
-        window.setTimeout(() => { setProcessingDocumentId(null); setProcessingProgress(null); }, 1200);
-      }
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['cliente-geo', clienteId] });
+      setProcessingDocumentId(null);
+      setProcessingProgress(null);
     }
   });
 
@@ -410,58 +266,21 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
     return () => { active = false; window.clearInterval(interval); };
   }, [processingDocumentId]);
 
-  const openLocationPreview = async (layer: ClienteGeoFileItem) => {
-    const response = await apiFetch(`/api/arquivos/geospatial/${layer.id}/location-preview`);
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) { toast.error(body.error || 'Pré-visualização indisponível.'); return; }
-    setLocationPreview({ ...body, layer });
+  const startUpload = (upload: { file: File; expectedLayerIds: string[] }) => {
+    if (uploadInProgress.current) return;
+    uploadInProgress.current = true;
+    setIsUploading(true);
+    uploadFileMutation.mutate(upload);
   };
 
-  const exportTechnicalReport = async (layer: ClienteGeoFileItem, format: 'json' | 'pdf') => {
-    const response = await apiFetch(`/api/arquivos/geospatial/${layer.id}/report`);
-    const report: TechnicalReportData = await response.json().catch(() => ({}));
-    if (!response.ok) { toast.error(report.error || 'Relatório indisponível.'); return; }
-    const safeName = String(layer.name || layer.fileName || 'camada').replace(/[^a-z0-9_-]+/gi, '-');
-    if (format === 'json') {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
-      const link = document.createElement('a'); link.href = url; link.download = `relatorio-geoespacial-${safeName}.json`; link.click(); URL.revokeObjectURL(url);
-      return;
-    }
-    const pdfMake = await loadPdfMake();
-    pdfMake.createPdf({
-      content: [
-        { text: 'GeoGestor · Relatório técnico de importação', style: 'header' },
-        { text: `${report.fileName || layer.fileName} · ${report.layer || layer.name || ''}`, margin: [0, 4, 0, 12] },
-        { table: { widths: ['38%', '*'], body: [
-          ['Resultado', report.result || layer.status || '—'], ['Natureza', 'Levantamento vetorial'], ['Formato', report.format || '—'], ['Camadas vetoriais encontradas', (report.layersFound || []).join(', ')],
-          ['Conteúdo raster ignorado', (report.ignoredRasterLayers || []).join(', ') || 'Nenhum'], ['SRC original', report.sourceCrs || 'Não informado'],
-          ['Origem/confiança', `${report.sourceDetection || '—'} · ${report.crsConfidence || '—'}`], ['SRC normalizado', report.targetCrs || 'EPSG:4326'],
-          ['Feições', String(report.featureCount || 0)], ['Vértices', String(report.vertexCount || 0)], ['Tipos geométricos', (report.geometryTypes || []).join(', ')],
-          ['Bounding box', JSON.stringify(report.bbox || null)], ['Ponto representativo', JSON.stringify(report.representativePoint || null)],
-          ['Área aproximada', report.areaM2 ? `${Number(report.areaM2).toLocaleString('pt-BR')} m²` : '—'], ['Perímetro aproximado', report.perimeterM ? `${Number(report.perimeterM).toLocaleString('pt-BR')} m` : '—'],
-          ['Método métrico', report.metricMethod || '—'], ['Distância até o projeto', report.distanceToProjectM == null ? '—' : `${Number(report.distanceToProjectM).toLocaleString('pt-BR')} m`], ['Visualização simplificada', report.simplifiedForDisplay ? 'Sim; somente no mapa' : 'Não']
-        ] } },
-        { text: 'Alertas e validação', style: 'subheader', margin: [0, 14, 0, 5] },
-        { ul: [...(report.warnings || []), ...(report.topologyIssues || []).map((issue: { message: string }) => issue.message)] }
-      ],
-      styles: { header: { fontSize: 17, bold: true, color: '#312e81' }, subheader: { fontSize: 12, bold: true } },
-      defaultStyle: { fontSize: 9 }
-    }).download(`relatorio-geoespacial-${safeName}.pdf`);
-  };
-
-  const openTechnicalReport = async (layer: ClienteGeoFileItem) => {
-    const [response, historyResponse] = await Promise.all([
-      apiFetch(`/api/arquivos/geospatial/${layer.id}/report`),
-      apiFetch(`/api/arquivos/geospatial/${layer.id}/history`)
-    ]);
-    const report: TechnicalReportData = await response.json().catch(() => ({}));
-    if (!response.ok) { toast.error(report.error || 'Relatório indisponível.'); return; }
-    const history = historyResponse.ok ? (await historyResponse.json()).events || [] : [];
-    setTechnicalReport({ layer, report: { ...report, history } });
+  const requestUpload = (file: File) => {
+    const upload = { file, expectedLayerIds };
+    if (geoFiles.length) setPendingUpload(upload);
+    else startUpload(upload);
   };
 
   const handleFiles = async (files: File[]) => {
-    if (!files.length) return;
+    if (!files.length || pendingUpload || uploadInProgress.current || processLayerMutation.isPending || isLoading || isError) return;
     const componentExtensions = new Set<string>(SHAPEFILE_COMPONENT_EXTENSIONS);
     const components = files.filter((file) => componentExtensions.has(fileExtension(file.name)));
     if (components.length) {
@@ -481,8 +300,7 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
       for (const file of components) entries[file.name] = new Uint8Array(await file.arrayBuffer());
       const zip = zipSync(entries, { level: 6 });
       const packaged = new File([zip], `${components[0].name.replace(/\.[^.]+$/, '')}-shapefile.zip`, { type: 'application/zip' });
-      setIsUploading(true);
-      uploadFileMutation.mutate(packaged);
+      requestUpload(packaged);
       return;
     }
     const file = files[0];
@@ -499,8 +317,7 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
       toast.error(VECTOR_SURVEY_GUIDANCE);
       return;
     }
-    setIsUploading(true);
-    uploadFileMutation.mutate(file);
+    requestUpload(file);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -601,7 +418,7 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
     geoFiles.forEach((feature) => {
       try {
         const displayData = displayDataByLayer[feature.id] || feature.data;
-        if (!feature || !displayData || feature.visible === false) return;
+        if (!displayData) return;
         const layerColor = feature.color || '#7c3aed';
         const layerOpacity = typeof feature.opacity === 'number' ? feature.opacity : 0.75;
         const layer = L.geoJSON(displayData as Parameters<typeof L.geoJSON>[0], {
@@ -684,7 +501,7 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
             <Crosshair aria-hidden="true" size={18} />
           </button>
         </div>
-        {geoFiles.length > 0 && !isDragging && !isUploading && (
+        {geoFiles.length > 0 && !isDragging && !isUploading && !isError && (
           <button type="button" onClick={() => fileInputRef.current?.click()} className={cn(primarySmallActionButtonClass, 'absolute right-3 top-3 z-[800] shadow-lg')}>
             <UploadSimple aria-hidden="true" size={16} /> Importar levantamento
           </button>
@@ -728,7 +545,7 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
         </AnimatePresence>
 
         {/* Empty State */}
-        {!isLoading && geoFiles.length === 0 && !isDragging && !isUploading && (
+        {!isLoading && !isError && geoFiles.length === 0 && !isDragging && !isUploading && (
           <div className="absolute inset-0 z-[900] flex items-center justify-center bg-zinc-950/70 px-6 text-center backdrop-blur-[2px]">
             <div className="geo-surface-raised max-w-md rounded-xl px-6 py-5">
               <MapTrifold weight="duotone" className="mx-auto mb-2 h-8 w-8 text-zinc-400" aria-hidden="true" />
@@ -748,13 +565,14 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
           </div>
         )}
       </div>
-      {geoFiles.length > 0 && <section aria-labelledby="client-map-layers-title" className="border-t border-brand-border bg-white/90 p-4 dark:bg-zinc-900/80">
+      {isError && <p role="alert" className="p-4 text-sm text-red-600 dark:text-red-400">Não foi possível consultar o mapa atual. Recarregue a página para tentar novamente.</p>}
+      {reviewLayers.length > 0 && <section aria-labelledby="client-map-layers-title" className="border-t border-brand-border bg-white/90 p-4 dark:bg-zinc-900/80">
         <div className="mb-3">
-          <h2 id="client-map-layers-title" className="text-sm font-semibold text-zinc-950 dark:text-white">Camadas técnicas vetoriais processadas</h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Originais preservados; visualização normalizada em EPSG:4326.</p>
+          <h2 id="client-map-layers-title" className="text-sm font-semibold text-zinc-950 dark:text-white">Levantamento a revisar</h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Confira o arquivo ou ajuste o sistema de referência antes de exibir o levantamento.</p>
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          {geoFiles.map((layer) => {
+          {reviewLayers.map((layer) => {
             const needsCrs = layer.status === 'needs_crs';
             const needsReview = layer.status === 'needs_review';
             const statusLabel = layer.status === 'error' ? 'Erro'
@@ -814,21 +632,11 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
                     </ul>
                   </details>
                 )}
-                {layer.projectId && layer.representativePoint && (
-                  <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    {layer.projectLocation
-                      ? `A localização cadastrada no projeto está a ${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(layer.locationDifferenceM || 0)} m do ponto representativo desta camada.`
-                      : 'O projeto ainda não possui latitude e longitude cadastradas.'}
-                  </p>
-                )}
-
                 {(needsCrs || needsReview) && (
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     <label className="text-xs font-medium text-zinc-600 dark:text-zinc-300 sm:col-span-2">
                       Pesquisar SRC brasileiro
-                      <input
-                        type="search"
-                        className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                      <SearchField
                         value={crsSearches[layer.documentId] || ''}
                         placeholder="Ex.: SIRGAS, SAD69, 31982 ou UTM 22S"
                         onChange={(event) => setCrsSearches((current) => ({ ...current, [layer.documentId]: event.target.value }))}
@@ -884,7 +692,7 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
                     <button type="button" className={secondarySmallActionButtonClass} disabled={crsPreviewMutation.isPending} onClick={() => crsPreviewMutation.mutate(layer)}>
                       {crsPreviewMutation.isPending ? <Spinner className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} Pré-visualizar resultado
                     </button>
-                    <button type="button" className={primarySmallActionButtonClass} disabled={layerActionMutation.isPending || !crsPreview} onClick={() => layerActionMutation.mutate({ layer, action: 'process' })}>
+                    <button type="button" className={primarySmallActionButtonClass} disabled={processLayerMutation.isPending || isUploading || !crsPreview} onClick={() => processLayerMutation.mutate(layer)}>
                       Confirmar SRC e processar
                     </button>
                     {!crsPreview && <p className="text-xs text-zinc-500 sm:col-span-2">Gere a prévia para habilitar a confirmação e evitar posicionamentos acidentais.</p>}
@@ -904,110 +712,24 @@ export function ClienteMapaCard({ clienteId, clienteNome, className = '' }: { cl
                   </div>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {layer.data && (
-                    <button type="button" className={secondarySmallActionButtonClass} onClick={() => {
-                      const bounds = geojsonLayersRef.current.get(layer.id)?.getBounds();
-                      if (bounds?.isValid()) mapInstanceRef.current?.fitBounds(bounds, { padding: [48, 48], maxZoom: 19 });
-                    }}>
-                      <Crosshair className="h-4 w-4" /> Ir para o levantamento
-                    </button>
-                  )}
-                  <button type="button" className={secondarySmallActionButtonClass} onClick={() => layerActionMutation.mutate({ layer, action: 'style', visible: layer.visible === false })}>
-                    {layer.visible === false ? <Eye className="h-4 w-4" /> : <EyeSlash className="h-4 w-4" />}
-                    {layer.visible === false ? 'Mostrar' : 'Ocultar'}
-                  </button>
-                  <label className="flex items-center gap-1 text-xs text-zinc-500">
-                    Cor
-                    <input type="color" value={layer.color || '#7c3aed'} onChange={(event) => layerActionMutation.mutate({ layer, action: 'style', color: event.target.value })} className="h-8 w-9 cursor-pointer rounded border-0 bg-transparent" />
-                  </label>
-                  <label className="flex items-center gap-2 text-xs text-zinc-500">
-                    Opacidade
-                    <input type="range" min="0.1" max="1" step="0.05" value={layer.opacity ?? 0.75} onChange={(event) => layerActionMutation.mutate({ layer, action: 'style', opacity: Number(event.target.value) })} className="w-20" />
-                    <span className="w-8 text-right">{Math.round((layer.opacity ?? 0.75) * 100)}%</span>
-                  </label>
-                  {!needsCrs && <button type="button" className={secondarySmallActionButtonClass} disabled={layerActionMutation.isPending} onClick={() => layerActionMutation.mutate({ layer, action: 'process' })}><Spinner className={cn('h-4 w-4', layerActionMutation.isPending && 'animate-spin')} /> Reprocessar camada</button>}
-                  {layer.projectId && layer.representativePoint && (
-                    <button type="button" className={secondarySmallActionButtonClass} onClick={() => void openLocationPreview(layer)}>
-                      <MapPin className="h-4 w-4" /> Usar localização no projeto
-                    </button>
-                  )}
-                  {layer.topologyIssues?.some((issue) => issue.repairAvailable) && (
-                    <button type="button" className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200" onClick={() => {
-                      if (window.confirm('Aplicar somente reparos topológicos seguros? O original será preservado e será possível desfazer.')) layerActionMutation.mutate({ layer, action: 'repair' });
-                    }}><CheckCircle className="h-4 w-4" /> Reparar</button>
-                  )}
-                  {Boolean(layer.repairs?.length) && <button type="button" className={secondarySmallActionButtonClass} onClick={() => layerActionMutation.mutate({ layer, action: 'undo-repair' })}>Desfazer reparo</button>}
-                  <button type="button" className={secondarySmallActionButtonClass} onClick={() => void openTechnicalReport(layer)}><Eye className="h-4 w-4" /> Ver relatório</button>
-                  <button type="button" className={secondarySmallActionButtonClass} onClick={() => void exportTechnicalReport(layer, 'json')}><FileText className="h-4 w-4" /> Relatório JSON</button>
-                  <button type="button" className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 text-xs font-semibold text-sky-700 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200" onClick={() => void exportTechnicalReport(layer, 'pdf')}><FilePdf className="h-4 w-4" /> Relatório PDF</button>
-                  <button type="button" className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300" onClick={() => {
-                    if (window.confirm('Remover a camada processada? O arquivo original será preservado.')) layerActionMutation.mutate({ layer, action: 'remove' });
-                  }}>
-                    <Trash className="h-4 w-4" /> Remover camada
-                  </button>
-                </div>
               </article>
             );
           })}
         </div>
       </section>}
-      <Modal isOpen={Boolean(technicalReport)} onClose={() => setTechnicalReport(null)} title="Relatório técnico da importação" maxWidth="max-w-4xl">
-        {technicalReport && (
-          <div className="space-y-4 text-sm">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-              <p className="font-semibold text-zinc-950 dark:text-white">{technicalReport.report.fileName} · {technicalReport.report.layer || technicalReport.layer.name}</p>
-              <p className="mt-1 text-xs text-zinc-500">{technicalReport.report.relativePath || 'Caminho relativo indisponível'} · {technicalReport.report.importedAt ? new Date(technicalReport.report.importedAt).toLocaleString('pt-BR') : ''}</p>
-            </div>
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                ['Resultado', technicalReport.report.result], ['Natureza', 'Levantamento vetorial'], ['Formato', technicalReport.report.format], ['Camadas vetoriais encontradas', (technicalReport.report.layersFound || []).join(', ')],
-                ['Conteúdo raster ignorado', (technicalReport.report.ignoredRasterLayers || []).join(', ') || 'Nenhum'],
-                ['SRC original', technicalReport.report.sourceCrs || 'Não informado'], ['Origem / confiança', `${technicalReport.report.sourceDetection || '—'} / ${technicalReport.report.crsConfidence || '—'}`], ['SRC normalizado', technicalReport.report.targetCrs],
-                ['Ordem dos eixos', technicalReport.report.axisOrder], ['Feições', Number(technicalReport.report.featureCount || 0).toLocaleString('pt-BR')], ['Vértices', Number(technicalReport.report.vertexCount || 0).toLocaleString('pt-BR')],
-                ['Tipos geométricos', (technicalReport.report.geometryTypes || []).join(', ')], ['Bounding box', JSON.stringify(technicalReport.report.bbox)], ['Ponto representativo', JSON.stringify(technicalReport.report.representativePoint)],
-                ['Área aproximada', technicalReport.report.areaM2 ? `${Number(technicalReport.report.areaM2).toLocaleString('pt-BR')} m²` : '—'], ['Perímetro aproximado', technicalReport.report.perimeterM ? `${Number(technicalReport.report.perimeterM).toLocaleString('pt-BR')} m` : '—'], ['Distância ao projeto', technicalReport.report.distanceToProjectM == null ? '—' : `${Number(technicalReport.report.distanceToProjectM).toLocaleString('pt-BR')} m`],
-                ['Arquivo original', formatFileSize(Number(technicalReport.report.originalSizeBytes || 0))]
-              ].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{label}</dt><dd className="mt-1 break-words text-zinc-900 dark:text-zinc-100">{String(value || '—')}</dd></div>)}
-            </dl>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><strong>Método métrico:</strong> {technicalReport.report.metricMethod || 'Não informado.'} Os valores aproximados não substituem cálculo topográfico no SRC projetado adequado.</div>
-            {Boolean(technicalReport.report.warnings?.length) && <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" open><summary className="cursor-pointer font-semibold">Alertas ({technicalReport.report.warnings?.length ?? 0})</summary><ul className="mt-2 list-disc space-y-1 pl-5 text-xs">{(technicalReport.report.warnings ?? []).map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
-            {Boolean(technicalReport.report.history?.length) && <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><summary className="cursor-pointer font-semibold">Histórico e proveniência ({technicalReport.report.history?.length})</summary><ol className="mt-2 space-y-2 text-xs">{technicalReport.report.history?.map((event) => <li key={event.id} className="border-l-2 border-indigo-300 pl-3"><strong>{event.description}</strong><br /><span className="text-zinc-500">{new Date(event.createdAt).toLocaleString('pt-BR')} · {event.type}</span></li>)}</ol></details>}
-            <div className="flex flex-wrap justify-end gap-2"><button type="button" className={secondarySmallActionButtonClass} onClick={() => void exportTechnicalReport(technicalReport.layer, 'json')}>Exportar JSON</button><button type="button" className={primarySmallActionButtonClass} onClick={() => void exportTechnicalReport(technicalReport.layer, 'pdf')}>Exportar PDF</button></div>
-          </div>
-        )}
-      </Modal>
-      <Modal isOpen={Boolean(locationPreview)} onClose={() => setLocationPreview(null)} title="Confirmar localização do projeto" maxWidth="max-w-3xl">
-        {locationPreview && (
-          <div className="space-y-4">
-            <p className="text-sm text-zinc-600 dark:text-zinc-300">Revise o deslocamento antes de alterar somente o projeto <strong>{locationPreview.projectName}</strong>.</p>
-            {locationPreview.distanceM != null && locationPreview.distanceM > locationWarningThresholdM && <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"><strong>Atenção:</strong> a mudança é de {locationPreview.distanceM.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} m e supera o limite configurado de {locationWarningThresholdM.toLocaleString('pt-BR')} m.</div>}
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">Avisar quando o deslocamento superar (m)<input type="number" min="0" step="10" value={locationWarningThresholdM} onChange={(event) => setLocationWarningThresholdM(Math.max(0, Number(event.target.value) || 0))} className="mt-1 block w-40 rounded-lg border border-zinc-300 bg-white px-2 py-2 dark:border-zinc-700 dark:bg-zinc-900" /></label>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><p className="text-xs font-semibold uppercase text-zinc-500">Coordenada atual</p><p className="mt-1 font-mono text-sm">{locationPreview.current ? `${locationPreview.current.latitude.toFixed(8)}, ${locationPreview.current.longitude.toFixed(8)}` : 'Não cadastrada'}</p></div>
-              <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-900 dark:bg-indigo-950/30"><p className="text-xs font-semibold uppercase text-indigo-600">Coordenada proposta</p><p className="mt-1 font-mono text-sm">{locationPreview.proposed.latitude.toFixed(8)}, {locationPreview.proposed.longitude.toFixed(8)}</p></div>
-            </div>
-            <div className="h-56 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800" ref={(element) => {
-              if (!element || element.dataset.initialized) return;
-              element.dataset.initialized = 'true';
-              const map = L.map(element, { attributionControl: false }).setView([locationPreview.proposed.latitude, locationPreview.proposed.longitude], 16);
-              createNeutralGridLayer(map);
-              L.marker([locationPreview.proposed.latitude, locationPreview.proposed.longitude]).addTo(map).bindTooltip('Proposta', { permanent: true });
-              if (locationPreview.current) {
-                L.circleMarker([locationPreview.current.latitude, locationPreview.current.longitude], { color: '#dc2626', radius: 7 }).addTo(map).bindTooltip('Atual', { permanent: true });
-                const line = L.polyline([[locationPreview.current.latitude, locationPreview.current.longitude], [locationPreview.proposed.latitude, locationPreview.proposed.longitude]], { color: '#7c3aed', dashArray: '6 6' }).addTo(map);
-                map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 18 });
-              }
-            }} />
-            <dl className="grid gap-2 text-xs sm:grid-cols-2"><div><dt className="font-semibold">Arquivo/camada</dt><dd>{locationPreview.fileName} · {locationPreview.layerName}</dd></div><div><dt className="font-semibold">SRC</dt><dd>{locationPreview.sourceCrs || 'não informado'} → {locationPreview.targetCrs}</dd></div><div><dt className="font-semibold">Método</dt><dd>{locationPreview.method}</dd></div><div><dt className="font-semibold">Distância</dt><dd>{locationPreview.distanceM == null ? 'Não aplicável' : `${locationPreview.distanceM.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} m`}</dd></div></dl>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className={secondarySmallActionButtonClass} onClick={() => setLocationPreview(null)}>Cancelar</button>
-              <button type="button" className={primarySmallActionButtonClass} onClick={() => { layerActionMutation.mutate({ layer: locationPreview.layer, action: 'use-location' }); setLocationPreview(null); }}><MapPin className="h-4 w-4" /> Confirmar localização</button>
-              {locationPreview.current && <button type="button" className={secondarySmallActionButtonClass} onClick={() => { layerActionMutation.mutate({ layer: locationPreview.layer, action: 'undo-location' }); setLocationPreview(null); }}>Desfazer última alteração</button>}
-            </div>
-          </div>
-        )}
-      </Modal>
+      <ConfirmDialog
+        isOpen={Boolean(pendingUpload)}
+        onClose={() => setPendingUpload(null)}
+        title="Substituir a camada atual?"
+        description={`O arquivo “${pendingUpload?.file.name ?? ''}” substituirá a camada atual após ser processado. O arquivo anterior ficará em Arquivos.`}
+        confirmText="Substituir camada"
+        variant="warning"
+        onConfirm={() => {
+          if (!pendingUpload) return;
+          startUpload(pendingUpload);
+          setPendingUpload(null);
+        }}
+      />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   Note,
   PencilSimple,
   Plus,
+  Receipt,
   Trash
 } from '@phosphor-icons/react';
 import { ModalAdicionarNota } from '../../components/ModalAdicionarNota';
@@ -204,6 +205,7 @@ export function ClienteCentralControle({
   const [deleteTarget, setDeleteTarget] = useState<
     | { type: 'task'; item: Tarefa }
     | { type: 'agenda'; item: Compromisso }
+    | { type: 'event'; id: string; title: string }
     | null
   >(null);
 
@@ -326,6 +328,22 @@ export function ClienteCentralControle({
       queryClient.invalidateQueries({ queryKey: ['cliente-historico', clienteId] });
     },
     onError: () => toast.error('Erro ao atualizar evento da jornada do cliente.')
+  });
+
+  const deleteEventMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiFetch(`${API_BASE}/clientes/${clienteId}/historico/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Erro ao excluir evento');
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['cliente-historico', clienteId] }),
+        queryClient.invalidateQueries({ queryKey: ['clientes'] })
+      ]);
+      setDeleteTarget(null);
+      toast.success('Evento excluído da jornada.');
+    },
+    onError: () => toast.error('Não foi possível excluir o evento. Tente novamente.')
   });
 
   const addTaskMutation = useMutation({
@@ -728,7 +746,7 @@ export function ClienteCentralControle({
       )}
 
       <div className={cn("grid gap-5", onlyTimeline ? "h-full grid-cols-1" : "grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(310px,0.8fr)]")}>
-        <section className={cn("geo-card p-6", onlyTimeline && "col-span-full flex h-full min-h-0 flex-col")}>
+        <section className={cn("geo-card min-w-0 p-4 sm:p-6", onlyTimeline && "col-span-full flex h-full min-h-0 flex-col")}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white flex items-center gap-2">
@@ -843,7 +861,7 @@ export function ClienteCentralControle({
             ))}
           </div>
 
-          <div className={cn('relative ml-4 min-h-[260px] space-y-5 border-l border-brand-border pl-7', onlyTimeline && 'flex-1')}>
+          <div className={cn('min-h-[260px]', onlyTimeline && 'flex-1')}>
             {historyError || agendaError || tasksError ? <ClientLoadState label="a jornada do cliente" error onRetry={() => { onRetryHistory?.(); void reloadTasks(); void reloadAgenda(); }} /> : loadingHistorico || loadingCompromissos || loadingTarefas ? (
               <ClientLoadState label="a jornada do cliente" />
             ) : visibleTimelineItems.length === 0 ? (
@@ -853,82 +871,107 @@ export function ClienteCentralControle({
                 {timelineFilter !== 'Todos' && <button type="button" onClick={() => setTimelineFilter('Todos')} className={secondarySmallActionButtonClass + ' mt-3 min-h-11'}>Mostrar todos os eventos</button>}
               </div>
             ) : (
-              visibleTimelineItems.map(item => {
-                const articleStyle = item.tone === 'indigo' ? 'geo-card-interactive border-brand-primary-300/70 p-4 ring-4 ring-brand-primary-400/10' :
-                  item.tone === 'violet' ? 'geo-card-interactive border-brand-indigo-300/70 p-4 ring-4 ring-brand-indigo-400/10' :
-                  item.tone === 'emerald' ? 'geo-card-interactive border-brand-green-300/70 p-4 ring-4 ring-brand-green-400/10' :
-                  item.tone === 'amber' ? 'geo-card-interactive border-brand-rajah-300/70 p-4 ring-4 ring-brand-rajah-400/10' :
-                  item.tone === 'teal' ? 'geo-card-interactive border-brand-turquoise-300/70 p-4 ring-4 ring-brand-turquoise-400/10' :
-                  'geo-card-interactive p-4';
+              <ol className="ml-3 space-y-6 border-l border-zinc-300 pl-5 sm:ml-4 sm:space-y-7 sm:pl-7 dark:border-zinc-700">
+                {visibleTimelineItems.map(item => {
+                  const sourceId = item.sourceId;
+                  const status = normalizeTimelineText(item.tag);
+                  const statusAccent = ['rejeitado', 'atrasado', 'vencido'].includes(status) ? 'danger'
+                    : ['aprovado', 'pago', 'concluido'].includes(status) ? 'success' : null;
+                  const kind = normalizeTimelineText(item.tipo);
+                  const TimelineIcon = kind === 'tarefa' ? ListChecks
+                    : kind === 'orcamento' ? Receipt
+                      : item.tone === 'violet' ? Calendar
+                        : item.tone === 'emerald' ? CurrencyDollar
+                          : kind === 'documento' || kind === 'servico' ? FileText : Note;
 
-                return (
-                <div key={item.id} className="relative">
-                  <span className={`absolute -left-[47px] top-1 w-9 h-9 rounded-full ring-4 ring-white dark:ring-zinc-950 flex items-center justify-center shadow-sm border ${
-                    item.tone === 'indigo' ? 'border-brand-primary-200/60 bg-brand-primary-50 text-brand-primary-600 dark:border-brand-primary-300/20 dark:bg-brand-primary-400/12 dark:text-brand-primary-200' :
-                    item.tone === 'violet' ? 'border-brand-indigo-200/60 bg-brand-indigo-50 text-brand-indigo-600 dark:border-brand-indigo-300/20 dark:bg-brand-indigo-400/12 dark:text-brand-indigo-200' :
-                    item.tone === 'emerald' ? 'border-brand-green-200/60 bg-brand-green-50 text-brand-green-600 dark:border-brand-green-300/20 dark:bg-brand-green-400/12 dark:text-brand-green-200' :
-                    item.tone === 'amber' ? 'border-brand-rajah-200/60 bg-brand-rajah-50 text-brand-rajah-700 dark:border-brand-rajah-300/20 dark:bg-brand-rajah-400/12 dark:text-brand-rajah-100' :
-                    item.tone === 'teal' ? 'border-brand-turquoise-200/60 bg-brand-turquoise-50 text-brand-turquoise-700 dark:border-brand-turquoise-300/20 dark:bg-brand-turquoise-400/12 dark:text-brand-turquoise-100' :
-                    'border-brand-border bg-brand-surface text-zinc-500 dark:text-zinc-300'
-                  }`}>
-                    {item.tone === 'indigo' ? <FileText className="w-4 h-4" /> : item.tone === 'violet' ? <Calendar className="w-4 h-4" /> : item.tone === 'emerald' ? <CurrencyDollar className="w-4 h-4" /> : item.tone === 'teal' ? <Check className="w-4 h-4" /> : <Note className="w-4 h-4" />}
-                  </span>
-                  <article className={articleStyle}>
-                    <div className="mb-3">
-                      <time dateTime={item.date || undefined} className="inline-flex max-w-full items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-base font-semibold leading-relaxed tabular-nums text-indigo-800 dark:border-indigo-400/30 dark:bg-indigo-400/10 dark:text-indigo-100">
-                        <Calendar aria-hidden="true" className="h-4 w-4 shrink-0" />
-                        <span className="min-w-0 break-words">{formatDate(item.date, item.date.includes('T'))}</span>
-                      </time>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-zinc-950 dark:text-white">{item.title}</h3>
-                          <span className={cn('px-2 py-0.5 text-xs font-bold', statusTone(item.tag))}>
-                            {item.tag}
-                          </span>
-                          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{item.editable ? 'Manual' : 'Automático'}</span>
+                  return (
+                    <li key={item.id} className="relative min-w-0">
+                      <span aria-hidden="true" className={`absolute -left-[33px] top-4 flex h-6 w-6 items-center justify-center rounded-full border ring-4 ring-white sm:-left-[45px] sm:h-8 sm:w-8 dark:ring-zinc-950 ${
+                        item.tone === 'indigo' ? 'border-brand-primary-200/60 bg-brand-primary-50 text-brand-primary-600 dark:border-brand-primary-300/20 dark:bg-brand-primary-400/12 dark:text-brand-primary-200' :
+                        item.tone === 'violet' ? 'border-brand-indigo-200/60 bg-brand-indigo-50 text-brand-indigo-600 dark:border-brand-indigo-300/20 dark:bg-brand-indigo-400/12 dark:text-brand-indigo-200' :
+                        item.tone === 'emerald' ? 'border-brand-green-200/60 bg-brand-green-50 text-brand-green-600 dark:border-brand-green-300/20 dark:bg-brand-green-400/12 dark:text-brand-green-200' :
+                        item.tone === 'amber' ? 'border-brand-rajah-200/60 bg-brand-rajah-50 text-brand-rajah-700 dark:border-brand-rajah-300/20 dark:bg-brand-rajah-400/12 dark:text-brand-rajah-100' :
+                        item.tone === 'teal' ? 'border-brand-turquoise-200/60 bg-brand-turquoise-50 text-brand-turquoise-700 dark:border-brand-turquoise-300/20 dark:bg-brand-turquoise-400/12 dark:text-brand-turquoise-100' :
+                        'border-brand-border bg-brand-surface text-zinc-500 dark:text-zinc-300'
+                      }`}>
+                        <TimelineIcon weight="duotone" className="h-4 w-4" />
+                      </span>
+                      <article className={cn(
+                        'geo-card min-w-0 border-zinc-200 bg-white p-3.5 sm:p-5 dark:border-zinc-700 dark:bg-zinc-900',
+                        statusAccent === 'danger' && 'border-l-4 border-l-rose-500 dark:border-l-rose-400',
+                        statusAccent === 'success' && 'border-l-4 border-l-emerald-500 dark:border-l-emerald-400',
+                      )}>
+                        <div className="mb-3">
+                          <time dateTime={item.date || undefined} className="inline-flex max-w-full items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-base font-semibold tabular-nums text-indigo-800 dark:border-indigo-400/30 dark:bg-indigo-400/10 dark:text-indigo-100">
+                            <Calendar aria-hidden="true" className="h-4 w-4 shrink-0" />
+                            <span className="min-w-0 break-words">{formatDate(item.date, item.date.includes('T'))}</span>
+                          </time>
                         </div>
-                      </div>
-                      {item.editable && (
-                        <button
-                          type="button"
-                          onClick={() => handleEditTimelineItem(item)}
-                          className={cn(centralIconButtonClass, 'h-8 w-8 shrink-0')}
-                          title="Editar evento"
-                          aria-label={`Editar evento ${item.title}`}
-                        >
-                          <PencilSimple className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                    {item.body && (
-                      item.tipo === 'Documento' ? (
-                        <div className="geo-card mt-3 space-y-2 p-3.5">
-                          <div className="flex items-center gap-2 border-b border-brand-border pb-2 text-xs font-bold text-zinc-700 dark:text-zinc-200">
-                            <FileText className="w-4 h-4 text-emerald-500 shrink-0" />
-                            <span>Caixa de Arquivos</span>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 flex-[1_1_12rem]">
+                            <h3 className="break-words text-lg font-bold leading-snug text-zinc-950 dark:text-white">{item.title}</h3>
+                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                              <span className={cn(
+                                'geo-badge-base max-w-full whitespace-normal break-words px-2 py-0.5 text-xs font-semibold',
+                                statusAccent === 'danger' && 'geo-badge-danger',
+                                statusAccent === 'success' && 'geo-badge-success',
+                                !statusAccent && 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
+                              )}>
+                                {item.tag}
+                              </span>
+                              <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{item.editable ? 'Manual' : 'Automático'}</span>
+                            </div>
                           </div>
-                          <div className="space-y-1.5 pt-0.5">
-                            {item.body.split('\n').filter(l => l.trim().startsWith('-')).map((fileLine, idx) => (
-                              <div key={idx} className="geo-card flex items-center justify-between px-3 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-                                <span className="truncate">{fileLine.replace(/^- /, '')}</span>
+                          {item.editable && sourceId && (
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleEditTimelineItem(item)}
+                                className={cn(centralIconButtonClass, 'h-11 w-11 shrink-0')}
+                                title="Editar evento"
+                                aria-label={`Editar evento ${item.title}`}
+                              >
+                                <PencilSimple aria-hidden="true" className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ type: 'event', id: sourceId, title: item.title })}
+                                className={cn(centralIconButtonClass, 'h-11 w-11 shrink-0 hover:text-red-600 dark:hover:text-red-400')}
+                                title="Excluir evento"
+                                aria-label={`Excluir evento ${item.title}`}
+                              >
+                                <Trash aria-hidden="true" className="h-4 w-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        {item.body && (
+                          item.tipo === 'Documento' ? (
+                            <div className="mt-4 space-y-2 rounded-lg border border-brand-border bg-zinc-50 p-3 dark:bg-zinc-950/50">
+                              <div className="flex items-center gap-2 border-b border-brand-border pb-2 text-xs font-bold text-zinc-700 dark:text-zinc-200">
+                                <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                <span>Caixa de Arquivos</span>
                               </div>
-                            ))}
-                            {item.body.split('\n').filter(l => Boolean(l.trim()) && !l.trim().startsWith('-') && !l.includes('Arquivos anexados')).map((textLine, idx) => (
-                              <p key={idx} className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{textLine}</p>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed font-medium text-zinc-600 dark:text-zinc-300">
-                          {item.body}
-                        </p>
-                      )
-                    )}
-                  </article>
-                </div>
-              )})
+                              <div className="space-y-1.5 pt-0.5">
+                                {item.body.split('\n').filter(l => l.trim().startsWith('-')).map((fileLine, idx) => (
+                                  <p key={idx} className="break-words text-sm font-medium text-zinc-800 dark:text-zinc-200">{fileLine.replace(/^- /, '')}</p>
+                                ))}
+                                {item.body.split('\n').filter(l => Boolean(l.trim()) && !l.trim().startsWith('-') && !l.includes('Arquivos anexados')).map((textLine, idx) => (
+                                  <p key={idx} className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{textLine}</p>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="mt-4 whitespace-pre-wrap break-words border-t border-brand-border pt-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-200">
+                              {item.body}
+                            </p>
+                          )
+                        )}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
           </div>
           {filteredTimelineItems.length > CLIENT_TIMELINE_LIMIT && !historyError && !agendaError && !tasksError && (
@@ -1223,15 +1266,16 @@ export function ClienteCentralControle({
         onConfirm={() => {
           if (deleteTarget?.type === 'task') deleteTaskMutation.mutate(deleteTarget.item.id);
           if (deleteTarget?.type === 'agenda') deleteAgendaMutation.mutate(deleteTarget.item.id);
+          if (deleteTarget?.type === 'event') deleteEventMutation.mutate(deleteTarget.id);
         }}
-        title={deleteTarget?.type === 'task'
+        title={deleteTarget?.type === 'event' ? `Excluir evento “${deleteTarget.title}”?` : deleteTarget?.type === 'task'
           ? `Excluir tarefa “${deleteTarget.item.titulo}”?`
           : `Excluir compromisso${deleteTarget?.item.titulo ? ` “${deleteTarget.item.titulo}”` : ''}?`}
-        description={deleteTarget?.type === 'task'
+        description={deleteTarget?.type === 'event' ? 'O evento será removido da Jornada do Cliente.' : deleteTarget?.type === 'task'
           ? 'A tarefa será removida da central do cliente e do projeto vinculado, quando houver. Os cadastros do cliente e do projeto serão preservados. Esta ação não pode ser desfeita.'
           : 'O compromisso será removido da agenda e da central do cliente. Os cadastros do cliente e do projeto vinculado serão preservados. Esta ação não pode ser desfeita.'}
-        confirmText={deleteTarget?.type === 'task' ? 'Excluir tarefa' : 'Excluir compromisso'}
-        loading={deleteTaskMutation.isPending || deleteAgendaMutation.isPending}
+        confirmText={deleteTarget?.type === 'event' ? 'Excluir evento' : deleteTarget?.type === 'task' ? 'Excluir tarefa' : 'Excluir compromisso'}
+        loading={deleteEventMutation.isPending || deleteTaskMutation.isPending || deleteAgendaMutation.isPending}
       />
     </div>
   );

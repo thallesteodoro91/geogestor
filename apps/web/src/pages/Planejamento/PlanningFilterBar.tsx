@@ -1,9 +1,10 @@
+import { SearchField } from '../../components/SearchField';
 import { useState } from 'react';
 import type { StrategicPlanningSnapshot } from '@geogestor/contracts';
 import { FunnelSimple, X } from '@phosphor-icons/react';
 import { FormSelect } from '../../components/Form';
 import { cn } from '../../utils/cn';
-import { filterNativeSelectClass } from '../../utils/filterStyles';
+import { filterNativeSelectClass, filterActionClass, filterBarClass, filterClearButtonClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
 import { secondarySmallActionButtonClass } from '../../utils/actionStyles';
 import { planningStatusOptions, planningPriorityOptions, planningImpactOptions, planningLabels } from './planningMetadata';
 import { planningFilterKeys, type PlanningFilterKey, type PlanningFilters, type GovernanceView } from './planningFilters';
@@ -42,17 +43,22 @@ export function PlanningFilterBar({ filters, snapshot, resultCount, totalCount, 
   const chipValue = (key: PlanningFilterKey) => key === 'risco' ? planningLabels[filters[key]] || filters[key] : key === 'objetivo' ? snapshot.objetivos.find(item => item.id === filters[key])?.titulo || 'Objetivo indisponível' : values[filters[key]] || filters[key];
 
   return (
-    <section className="geo-surface rounded-lg p-4" aria-label="Filtros do planejamento">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className={filterBarClass} aria-label="Filtros do planejamento">
+      <div className={filterRowClass}>
+        <label className={filterSearchSlotClass}>
+          <span className="sr-only">Buscar por título ou descrição</span>
+          <SearchField placeholder="Título ou descrição…" name="planning-search" maxLength={180} autoComplete="off" value={filters.busca} onChange={event => onChange('busca', event.target.value)} />
+        </label>
+        <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls="planning-secondary-filters" className={filterActionClass}>
+          <FunnelSimple aria-hidden="true" className="h-4 w-4" /> {expanded ? 'Recolher filtros' : 'Mais filtros'}{secondaryCount ? ` (${secondaryCount})` : ''}
+        </button>
+        {active && <button type="button" onClick={onClear} className={filterClearButtonClass}><X aria-hidden="true" className="h-4 w-4" /> Limpar filtros</button>}
+      </div>
+      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
         <p role="status" aria-live="polite" aria-atomic="true" className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
           <FunnelSimple aria-hidden="true" className="h-4 w-4" />
           {resultCount} de {totalCount} {totalCount === 1 ? 'registro' : 'registros'}
         </p>
-        {active ? (
-          <button type="button" onClick={onClear} className={secondarySmallActionButtonClass}>
-            <X aria-hidden="true" className="h-4 w-4" /> Limpar filtros
-          </button>
-        ) : null}
       </div>
       {active ? <ul aria-label="Critérios ativos" className="mt-3 flex flex-wrap gap-2">
         {planningFilterKeys.filter(key => filters[key]).map(key => <li key={key} className="min-w-0 max-w-full">
@@ -62,17 +68,8 @@ export function PlanningFilterBar({ filters, snapshot, resultCount, totalCount, 
         </li>)}
       </ul> : null}
       {mode === 'reviews' && view === 'todas' ? <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">Busca, situação e objetivo afetam as três listas. Responsável filtra decisões e riscos; prazo filtra decisões; impacto filtra riscos. Sem data de prazo, revisões e riscos mantêm sua ordem por data e impacto.</p> : null}
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="min-w-[min(100%,18rem)] flex-1 text-xs font-semibold text-zinc-600 sm:max-w-xl dark:text-zinc-300">
-          Buscar por título ou descrição
-          <input type="search" name="planning-search" maxLength={180} autoComplete="off" value={filters.busca} onChange={event => onChange('busca', event.target.value)} className={cn(filterNativeSelectClass, 'mt-1.5 w-full')} />
-        </label>
-      <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls="planning-secondary-filters" className={cn(secondarySmallActionButtonClass, 'shrink-0')}>
-        <FunnelSimple aria-hidden="true" className="h-4 w-4" /> {expanded ? 'Recolher filtros' : 'Mais filtros'}{secondaryCount ? ` (${secondaryCount})` : ''}
-      </button>
-      </div>
       <div id="planning-secondary-filters" hidden={!expanded}>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-2 grid gap-2 border-t border-brand-border pt-2 sm:grid-cols-2 xl:grid-cols-4">
         {mode !== 'reviews' || view !== 'revisoes' ? <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
           Responsável
           <FormSelect aria-label="Filtrar por responsável" value={filters.responsavel} onChange={(event) => onChange('responsavel', event.target.value)} className={cn(filterNativeSelectClass, 'mt-1.5 w-full')}>

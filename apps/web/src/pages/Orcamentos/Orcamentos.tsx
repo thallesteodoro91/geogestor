@@ -1,3 +1,6 @@
+import { filterActionClass, filterActiveControlClass, filterControlClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
 import { DatePickerField, FormSelect, NumericInput } from '../../components/Form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,8 +13,6 @@ import {
   Eye,
   FilePdf,
   FileText,
-  Funnel,
-  MagnifyingGlass,
   PencilSimple,
   Plus,
   Trash,
@@ -29,7 +30,6 @@ import { cn } from '../../utils/cn';
 import { headerPrimaryActionButtonClass, headerPrimaryActionIconClass } from '../../utils/actionStyles';
 import { geoFieldClass } from '../../utils/geoTheme';
 import { commercialContentClass } from '../../utils/commercialLayout';
-import { filterBarClass, filterClearButtonClass, filterControlClass } from '../../utils/filterStyles';
 import { BudgetDetails } from './BudgetDetails';
 import { BudgetMoreActions } from './BudgetMoreActions';
 import { buildBudgetEditorPath, getBudgetListPath, isSafeEntityId, loadBudgetListPosition, saveBudgetListPosition } from './budgetNavigation';
@@ -43,7 +43,7 @@ import { budgetFilterParams, budgetRange } from './budgetListState';
 import './budget-workspace.css';
 import { BudgetAnalysisWidgets, BudgetPulseWidgets } from './BudgetAuraWidgets';
 
-const fieldClass = cn(geoFieldClass, 'h-10 min-h-10 w-full px-3 text-xs font-semibold');
+const fieldClass = cn(geoFieldClass, 'h-11 min-h-11 w-full px-3 text-sm font-semibold');
 const iconButtonClass = 'geo-focus-ring inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-brand-border bg-brand-surface text-zinc-600 transition-[background-color,color,transform] duration-150 hover:bg-brand-surface-subtle hover:text-zinc-950 active:scale-[0.97] dark:text-zinc-300 dark:hover:text-white';
 
 const emptyKpis: BudgetKpis = {
@@ -459,54 +459,7 @@ export function Orcamentos() {
               Novo orçamento
             </button>
           )}
-          navigation={(
-            <ModuleNavigation
-              module="commercial"
-              className="mb-0"
-              trailingLayout="responsive"
-              trailing={(
-                <div className={cn(filterBarClass, 'flex min-w-0 flex-col gap-2 sm:w-fit sm:max-w-full sm:flex-row sm:items-center')}>
-                  <div className="relative block w-full min-w-0 sm:w-[32rem] sm:max-w-[55vw] 2xl:w-[26rem] 2xl:max-w-none">
-                    <label htmlFor="budget-query" className="sr-only">Buscar por número, cliente, imóvel ou descrição</label>
-                    <MagnifyingGlass aria-hidden="true" size={18} className="pointer-events-none absolute left-3 top-2.5 text-text-muted" />
-                    <input
-                      id="budget-query"
-                      name="query"
-                      type="search"
-                      autoComplete="off"
-                      value={searchParams.get('query') || ''}
-                      onChange={(event) => updateFilter('query', event.target.value)}
-                      onCompositionStart={() => { setCompositionQuery(inputQuery); setComposing(true); }}
-                      onCompositionEnd={() => setComposing(false)}
-                      onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); setImmediateQuery(inputQuery); } }}
-                      placeholder="Número, cliente, imóvel…"
-                      className={cn(fieldClass, 'pl-10 pr-10')}
-                    />
-                    {inputQuery && <button type="button" aria-label="Limpar busca de orçamentos" onClick={(event) => { updateFilter('query', ''); event.currentTarget.parentElement?.querySelector('input')?.focus(); }} className="geo-focus-ring absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded hover:bg-brand-surface-subtle"><X aria-hidden="true" size={16} /></button>}
-                  </div>
-                  <button
-                    type="button"
-                    aria-expanded={showAdvancedFilters}
-                    aria-controls="budget-filter-panel"
-                    onClick={() => setShowAdvancedFilters((value) => !value)}
-                    className={cn(filterControlClass, 'inline-flex shrink-0 items-center justify-center gap-2 px-4 text-zinc-700 dark:text-zinc-200')}
-                  >
-                    <Funnel aria-hidden="true" className="h-4 w-4" />
-                    Filtros
-                    {activeFilters.length + (selectedStatus ? 1 : 0) > 0 ? (
-                      <span className="rounded-full bg-brand-primary-600 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">{activeFilters.length + (selectedStatus ? 1 : 0)}</span>
-                    ) : null}
-                  </button>
-                  {activeFilters.length + (selectedStatus ? 1 : 0) > 0 ? (
-                    <button type="button" onClick={clearFilters} className={cn(filterClearButtonClass, 'inline-flex items-center justify-center gap-2')}>
-                      <X aria-hidden="true" className="h-4 w-4" />
-                      Limpar
-                    </button>
-                  ) : null}
-                </div>
-              )}
-            />
-          )}
+          navigation={<ModuleNavigation module="commercial" className="mb-0" />}
         />
 
         {selectedIdParam && (!selectedId || selectedDetailQuery.isError) ? (
@@ -523,13 +476,38 @@ export function Orcamentos() {
         ) : null}
 
         <PageFilterBar
+          search={
+            <div className="relative min-w-0">
+              <SearchField
+                id="budget-query"
+                name="query"
+                aria-label="Buscar por número, cliente, imóvel ou descrição"
+                value={searchParams.get('query') || ''}
+                onChange={(event) => updateFilter('query', event.target.value)}
+                onCompositionStart={() => { setCompositionQuery(inputQuery); setComposing(true); }}
+                onCompositionEnd={() => setComposing(false)}
+                onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); setImmediateQuery(inputQuery); } }}
+                placeholder="Número, cliente, imóvel…"
+                className="pr-12"
+              />
+              {inputQuery && (
+                <button type="button" aria-label="Limpar busca de orçamentos" onClick={(event) => { updateFilter('query', ''); event.currentTarget.parentElement?.querySelector('input')?.focus(); }} className="geo-focus-ring absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl hover:bg-brand-surface-subtle">
+                  <X aria-hidden="true" size={16} />
+                </button>
+              )}
+            </div>
+          }
+          controls={
+            <FormSelect id="budget-sort" aria-label="Ordenar por" value={searchParams.get('sort') || 'recentes'} onChange={(event) => updateFilter('sort', event.target.value === 'recentes' ? '' : event.target.value)} className={cn(filterControlClass, 'w-full')} wrapperClassName="min-w-[min(100%,13rem)] flex-[0_1_16rem]">
+              <option value="recentes">Cadastro mais recente</option><option value="emissao">Data de emissão</option><option value="validade">Data de validade</option><option value="cliente">Nome do cliente</option><option value="valor_asc">Menor valor</option><option value="valor_desc">Maior valor</option>
+            </FormSelect>
+          }
           filtersOpen={showAdvancedFilters}
           onFiltersToggle={() => setShowAdvancedFilters((value) => !value)}
           filterPanelId="budget-filter-panel"
           activeFilterCount={activeFilters.length + (selectedStatus ? 1 : 0)}
           onClear={clearFilters}
           panelClassName="lg:grid-cols-4"
-          showControls={false}
         >
           <label className="space-y-1.5 text-xs font-semibold text-text-secondary">
             <span>Cliente</span>
@@ -544,10 +522,14 @@ export function Orcamentos() {
           <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Responsável técnico</span><input aria-label="Filtrar por responsável técnico" value={searchParams.get('technicalLead') || ''} onChange={(event) => updateFilter('technicalLead', event.target.value)} placeholder="Responsável técnico" className={fieldClass} /></label>
           <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Tipo de imóvel</span><FormSelect aria-label="Filtrar rural ou urbano" value={searchParams.get('propertyType') || ''} onChange={(event) => updateFilter('propertyType', event.target.value)} className={fieldClass}><option value="">Rural e urbano</option><option value="rural">Rural</option><option value="urbano">Urbano</option></FormSelect></label>
           <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Vínculo com projeto</span><FormSelect aria-label="Filtrar vínculo com projeto" value={searchParams.get('linkedProject') || ''} onChange={(event) => updateFilter('linkedProject', event.target.value)} className={fieldClass}><option value="">Com ou sem projeto</option><option value="sim">Vinculado a projeto</option><option value="nao">Sem projeto</option></FormSelect></label>
-          <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Emissão inicial</span><DatePickerField aria-label="Emissão inicial" value={searchParams.get('issueFrom') || ''} onChange={(event) => updateFilter('issueFrom', event.target.value)} className={fieldClass} /></label>
-          <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Emissão final</span><DatePickerField aria-label="Emissão final" value={searchParams.get('issueTo') || ''} onChange={(event) => updateFilter('issueTo', event.target.value)} className={fieldClass} /></label>
-          <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Validade inicial</span><DatePickerField aria-label="Validade inicial" value={searchParams.get('validFrom') || ''} onChange={(event) => updateFilter('validFrom', event.target.value)} className={fieldClass} /></label>
-          <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Validade final</span><DatePickerField aria-label="Validade final" value={searchParams.get('validTo') || ''} onChange={(event) => updateFilter('validTo', event.target.value)} className={fieldClass} /></label>
+          <div className="grid min-w-0 gap-2 sm:col-span-2 sm:grid-cols-2">
+            <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Emissão inicial</span><DatePickerField aria-label="Emissão inicial" value={searchParams.get('issueFrom') || ''} onChange={(event) => updateFilter('issueFrom', event.target.value)} className={fieldClass} /></label>
+            <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Emissão final</span><DatePickerField aria-label="Emissão final" value={searchParams.get('issueTo') || ''} onChange={(event) => updateFilter('issueTo', event.target.value)} className={fieldClass} /></label>
+          </div>
+          <div className="grid min-w-0 gap-2 sm:col-span-2 sm:grid-cols-2">
+            <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Validade inicial</span><DatePickerField aria-label="Validade inicial" value={searchParams.get('validFrom') || ''} onChange={(event) => updateFilter('validFrom', event.target.value)} className={fieldClass} /></label>
+            <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Validade final</span><DatePickerField aria-label="Validade final" value={searchParams.get('validTo') || ''} onChange={(event) => updateFilter('validTo', event.target.value)} className={fieldClass} /></label>
+          </div>
           <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Valor mínimo</span><NumericInput aria-label="Valor mínimo em reais" min="0" step="0.01" inputMode="decimal" value={centsParamToReais(searchParams.get('minValueCents'))} onChange={(event) => updateFilter('minValueCents', event.target.value ? String(currencyInputToCents(event.target.value)) : '')} placeholder="Valor mínimo (R$)" className={fieldClass} /></label>
           <label className="space-y-1.5 text-xs font-semibold text-text-secondary"><span>Valor máximo</span><NumericInput aria-label="Valor máximo em reais" min="0" step="0.01" inputMode="decimal" value={centsParamToReais(searchParams.get('maxValueCents'))} onChange={(event) => updateFilter('maxValueCents', event.target.value ? String(currencyInputToCents(event.target.value)) : '')} placeholder="Valor máximo (R$)" className={fieldClass} /></label>
         </PageFilterBar>
@@ -612,23 +594,18 @@ export function Orcamentos() {
               <p className="mt-1 text-sm text-text-muted">Localize, compare e conduza cada proposta.</p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary" htmlFor="budget-sort">Ordenar por
-                <FormSelect id="budget-sort" value={searchParams.get('sort') || 'recentes'} onChange={(event) => updateFilter('sort', event.target.value === 'recentes' ? '' : event.target.value)} className={cn(geoFieldClass, 'min-h-11 w-64 max-w-full px-3 text-sm')}>
-                  <option value="recentes">Cadastro mais recente</option><option value="emissao">Data de emissão</option><option value="validade">Data de validade</option><option value="cliente">Nome do cliente</option><option value="valor_asc">Menor valor</option><option value="valor_desc">Maior valor</option>
-                </FormSelect>
-              </label>
               <p ref={resultsRef} tabIndex={-1} className="budget-results geo-focus-ring rounded-lg px-2 py-2 text-sm font-semibold tabular-nums text-text-secondary" aria-label={`Propostas comerciais. Página ${currentPage} de ${budgetPage?.totalPages ?? 1}. ${rangeText}`}>
                 {updating ? 'Atualizando…' : rangeText}
               </p>
             </div>
           </div>
 
-          <nav aria-label="Filtrar propostas por status" className="mt-4 overflow-x-auto overscroll-x-contain border-y border-brand-border">
-            <div className="flex min-w-max" role="group" aria-label="Status do or&ccedil;amento">
-              <button type="button" aria-pressed={!selectedStatus} onClick={() => updateFilter('status', '')} className={cn('geo-focus-ring relative flex min-h-11 items-center gap-2 px-4 text-xs font-semibold transition-[background-color,color] hover:bg-brand-surface-subtle', !selectedStatus ? 'text-brand-primary-700 dark:text-brand-primary-200' : 'text-text-muted')}><span>Todos</span><span className="font-mono tabular-nums">{statusError ? '—' : statusLoading ? '…' : statusKpis?.total ?? '—'}</span>{!selectedStatus && <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 bg-brand-primary-500" />}</button>
+          <nav aria-label="Filtrar propostas por status" className="mt-4 border-y border-brand-border py-2">
+            <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="Status do or&ccedil;amento">
+              <button type="button" aria-pressed={!selectedStatus} onClick={() => updateFilter('status', '')} className={cn(filterActionClass, !selectedStatus && filterActiveControlClass)}><span>Todos</span><span className="font-mono tabular-nums">{statusError ? '—' : statusLoading ? '…' : statusKpis?.total ?? '—'}</span></button>
               {BUDGET_STATUSES.map((status) => {
                 const active = selectedStatus === status;
-                return <button key={status} type="button" aria-pressed={active} onClick={() => updateFilter('status', status)} className={cn('geo-focus-ring relative flex min-h-11 items-center gap-2 px-4 text-xs font-semibold transition-[background-color,color] hover:bg-brand-surface-subtle', active ? 'text-brand-primary-700 dark:text-brand-primary-200' : 'text-text-muted')}><span>{BUDGET_STATUS_LABELS[status]}</span><span className="font-mono tabular-nums">{statusError ? '—' : statusLoading ? '…' : statusKpis?.counts[status] ?? '—'}</span>{active && <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 bg-brand-primary-500" />}</button>;
+                return <button key={status} type="button" aria-pressed={active} onClick={() => updateFilter('status', status)} className={cn(filterActionClass, active && filterActiveControlClass)}><span>{BUDGET_STATUS_LABELS[status]}</span><span className="font-mono tabular-nums">{statusError ? '—' : statusLoading ? '…' : statusKpis?.counts[status] ?? '—'}</span></button>;
               })}
             </div>
           </nav>
@@ -714,11 +691,14 @@ export function Orcamentos() {
               </>
             )}
             {(budgetPage?.totalPages ?? 1) > 1 && (
-              <nav aria-label="Paginação de orçamentos" className="mt-4 flex items-center justify-between text-xs text-text-secondary">
-                <button type="button" disabled={updating || currentPage <= 1} onClick={() => updatePage(currentPage - 1)} className="geo-focus-ring min-h-11 rounded-lg border border-brand-border px-3 py-2 font-semibold hover:bg-brand-surface-subtle disabled:opacity-40">Anterior</button>
-                <span className="font-mono tabular-nums">{updating ? 'Atualizando página…' : `Página ${currentPage} de ${budgetPage?.totalPages}`}</span>
-                <button type="button" disabled={updating || currentPage >= (budgetPage?.totalPages ?? 1)} onClick={() => updatePage(currentPage + 1)} className="geo-focus-ring min-h-11 rounded-lg border border-brand-border px-3 py-2 font-semibold hover:bg-brand-surface-subtle disabled:opacity-40">Próxima</button>
-              </nav>
+              <ListPagination
+                label="Paginação de orçamentos"
+                page={currentPage}
+                totalPages={budgetPage?.totalPages ?? 1}
+                onPageChange={updatePage}
+                busy={updating}
+                summary={updating ? <p role="status">Atualizando página…</p> : undefined}
+              />
             )}
           </div>
         </section>

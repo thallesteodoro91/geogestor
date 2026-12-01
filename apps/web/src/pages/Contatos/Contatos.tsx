@@ -1,4 +1,7 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState, type ReactNode } from 'react';
+import { filterActionClass, filterActiveControlClass, filterBarClass, filterRowClass, filterSearchSlotClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
+import { ListPagination } from '../../components/ListPagination';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,10 +15,10 @@ import { CLIENT_ORIGIN_OPTIONS, getClientOriginTagClass } from '../../utils/clie
 import { cn } from '../../utils/cn';
 import { apiClient } from '../../services/apiClient';
 import { primaryActionButtonClass, primaryActionIconClass, primarySubmitButtonClass } from '../../utils/actionStyles';
+import { CRMRecentContactsWidget } from '../CRM/CRMAuraWidgets';
 import { 
   Plus, 
   AddressBook, 
-  MagnifyingGlass, 
   Trash, 
   PencilSimple, 
   Phone, 
@@ -63,19 +66,34 @@ export interface ContatosHandle {
 interface ContatosProps {
   embedded?: boolean;
   toolbarLeading?: ReactNode;
+  showRecentContacts?: boolean;
 }
 
 type LeadFormErrors = Partial<Record<'nome' | 'email' | 'telefone' | 'dataCadastro', string>>;
+type LeadStatusFilter = 'Todos' | Contato['status'];
+const pageSize = 12;
 
-export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Contatos({ embedded = false, toolbarLeading }, ref) {
+function contatosQuery(page: number, search: string, status: LeadStatusFilter) {
+  return {
+    queryKey: ['contatos', { page, pageSize, q: search, status }],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+      if (search) params.set('q', search);
+      if (status !== 'Todos') params.set('status', status);
+      return apiClient.get<PaginatedContatos>(`/api/contatos?${params.toString()}`);
+    }
+  };
+}
+
+export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Contatos({ embedded = false, toolbarLeading, showRecentContacts = false }, ref) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchTerm = searchParams.get('q') || '';
   const statusParam = searchParams.get('status');
-  const statusFilter: 'Todos' | 'ativo' | 'convertido' = statusParam === 'ativo' || statusParam === 'convertido' ? statusParam : 'Todos';
+  const statusFilter: LeadStatusFilter = statusParam === 'ativo' || statusParam === 'convertido' ? statusParam : 'Todos';
   const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const pageSize = 12;
+  const searchRef = useRef<HTMLInputElement>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingContato, setEditingContato] = useState<Contato | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Contato | null>(null);
@@ -107,14 +125,13 @@ export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Conta
   const isFormDirty = showModal && JSON.stringify({ nome, email, telefone, empresa, cidade, origem, dataCadastro, observacoes }) !== JSON.stringify(initialFormSnapshot);
 
   const { data, isLoading, isError, error, refetch } = useQuery<PaginatedContatos>({
-    queryKey: ['contatos', { page, pageSize, q: searchTerm, status: statusFilter }],
-    queryFn: () => {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-      if (searchTerm) params.set('q', searchTerm);
-      if (statusFilter !== 'Todos') params.set('status', statusFilter);
-      return apiClient.get<PaginatedContatos>(`/api/contatos?${params.toString()}`);
-    },
+    ...contatosQuery(page, searchTerm, statusFilter),
     placeholderData: (previous) => previous
+  });
+  const recentContacts = useQuery({
+    ...contatosQuery(1, '', 'Todos'),
+    enabled: showRecentContacts,
+    select: (response) => response.items.slice(0, 5)
   });
   const contatos = data?.items || [];
   const totalPages = data?.pagination.totalPages || 1;
@@ -312,43 +329,49 @@ export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Conta
         </div>}
 
         {/* Filters and Search Bar */}
-        <div className={cn('min-w-0', embedded && toolbarLeading && '2xl:flex 2xl:items-start 2xl:gap-4')}>
-          {embedded && toolbarLeading ? <div className="min-w-0 2xl:flex-1">{toolbarLeading}</div> : null}
-          <div className={cn('flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center', embedded && toolbarLeading && 'mt-3 2xl:mt-0 2xl:shrink-0')}>
-          <div className="relative w-full min-w-0 sm:w-[32rem] sm:max-w-[55vw] 2xl:w-[26rem] 2xl:max-w-none">
-            <MagnifyingGlass aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+        <div className="min-w-0 space-y-2">
+          {embedded && toolbarLeading ? <div className="min-w-0">{toolbarLeading}</div> : null}
+          <section className={cn(filterBarClass, filterRowClass)} aria-label="Busca e filtros de leads">
+          <div className={filterSearchSlotClass}>
             <label htmlFor="lead-search" className="sr-only">Buscar leads</label>
-            <input
+            <SearchField
+              ref={searchRef}
               id="lead-search"
               name="lead-search"
-              type="search"
               autoComplete="off"
               placeholder="Buscar por contato, empresa ou cidade…"
               value={searchTerm}
               onChange={(e) => updateUrlFilter('q', e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-white dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-[background-color,border-color,color,box-shadow] shadow-sm"
             />
           </div>
 
-          <div className="flex w-fit max-w-full self-start items-center gap-1 overflow-x-auto rounded-xl border border-zinc-200/60 bg-zinc-100 p-1 shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800/80 sm:self-auto sm:gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="Situação dos leads">
             {(['Todos', 'ativo', 'convertido'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => updateUrlFilter('status', st)}
                 aria-pressed={statusFilter === st}
-                className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-medium capitalize transition-[background-color,color,box-shadow] ${
-                  statusFilter === st
-                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
-                }`}
+                className={cn(filterActionClass, statusFilter === st && filterActiveControlClass)}
               >
                 {st === 'ativo' ? 'Leads Ativos' : st === 'convertido' ? 'Já Convertidos' : 'Todos'}
               </button>
             ))}
           </div>
-          </div>
+          </section>
         </div>
+
+        {showRecentContacts && (
+          <CRMRecentContactsWidget
+            contacts={recentContacts.data ?? []}
+            loading={recentContacts.isLoading}
+            failed={recentContacts.isError}
+            onCreate={() => handleOpenModal()}
+            onOpen={handleOpenModal}
+            onSearch={() => searchRef.current?.focus()}
+            onRetry={() => { void recentContacts.refetch(); }}
+          />
+        )}
 
         {/* Grid List */}
         {isLoading ? (
@@ -497,29 +520,13 @@ export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Conta
             ))}
           </div>
           {totalPages > 1 && (
-            <nav aria-label="Paginação de leads" className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-sm text-zinc-500 dark:text-zinc-400" aria-live="polite">
-                Página <span className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{page}</span> de <span className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{totalPages}</span> · {data?.pagination.total || 0} lead(s)
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPage(page - 1)}
-                  disabled={page <= 1}
-                  className="geo-button-base geo-button-secondary geo-focus-ring min-h-10 px-4 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Anterior
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPage(page + 1)}
-                  disabled={page >= totalPages}
-                  className="geo-button-base geo-button-secondary geo-focus-ring min-h-10 px-4 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Próxima
-                </button>
-              </div>
-            </nav>
+            <ListPagination
+              label="Paginação de leads"
+              page={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              summary={<p aria-live="polite">Página {page} de {totalPages} · {data?.pagination.total ?? 0} leads</p>}
+            />
           )}
           </>
         )}
@@ -658,7 +665,7 @@ export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Conta
                             }}
                             className={`rounded-lg px-2 py-1 text-xs font-bold transition-[background-color,border-color,color,box-shadow] ${
                               isSelected
-                                ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-600/30'
+                                ? 'geo-button-primary geo-focus-ring text-white shadow-sm ring-2 ring-brand-primary-600/30'
                                 : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
                             }`}
                           >
@@ -698,7 +705,7 @@ export const Contatos = forwardRef<ContatosHandle, ContatosProps>(function Conta
                       className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-medium focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
                     />
                     {formErrors.dataCadastro && <p id="lead-created-at-error" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300" role="alert">{formErrors.dataCadastro}</p>}
-                    <span className="text-xs text-zinc-400 mt-1 block">
+                    <span className="text-xs text-text-secondary mt-1 block">
                       Puxado automaticamente da data do seu computador
                     </span>
                   </div>

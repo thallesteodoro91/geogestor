@@ -1,10 +1,10 @@
+import { SearchField } from './SearchField';
 import { apiClient } from '../services/apiClient';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CalendarBlank,
   CheckSquare,
-  FileText,
   Files,
   FolderOpen,
   MagnifyingGlass,
@@ -74,13 +74,14 @@ export function GlobalSearch() {
     }
 
     let active = true;
+    const controller = new AbortController();
 
     const id = window.setTimeout(async () => {
       setLoading(true);
       setError(false);
 
       try {
-        const data = await apiClient.get<{ results: SearchResult[] }>(`/api/search?q=${encodeURIComponent(query.trim())}`);
+        const data = await apiClient.get<{ results: SearchResult[] }>(`/api/search?q=${encodeURIComponent(query.trim())}`, { signal: controller.signal, notifyUnavailable: false });
         if (active) {
           setResults(Array.isArray(data.results) ? data.results : []);
         }
@@ -98,6 +99,7 @@ export function GlobalSearch() {
 
     return () => {
       active = false;
+      controller.abort();
       window.clearTimeout(id);
     };
   }, [isOpen, query, retryNonce]);
@@ -122,7 +124,7 @@ export function GlobalSearch() {
         aria-label="Buscar no GeoGestor"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        className="geo-focus-ring flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-brand-border bg-brand-surface/80 px-0 text-sm font-semibold text-zinc-600 shadow-brand backdrop-blur-md transition-[background-color,border-color,color,box-shadow] duration-200 hover:border-brand-primary-300/55 hover:bg-brand-surface hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-white md:w-[280px] md:justify-between md:px-3.5"
+        className="geo-focus-ring flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl border border-brand-border bg-brand-surface/80 px-0 text-sm font-semibold text-zinc-600 shadow-brand backdrop-blur-md transition-[background-color,border-color,color,box-shadow] duration-200 hover:border-brand-primary-300/55 hover:bg-brand-surface hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-brand-surface-muted dark:hover:text-white md:w-[280px] md:justify-between md:px-3.5"
       >
         <span className="flex items-center gap-2">
           <MagnifyingGlass aria-hidden="true" className="h-4 w-4 text-brand-primary-500 dark:text-brand-primary-200" />
@@ -142,20 +144,16 @@ export function GlobalSearch() {
         ariaDescribedBy="global-search-description"
       >
         <div className="flex items-center gap-3 border-b border-brand-border pb-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand-primary-400/25">
-          <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-primary-500 dark:text-brand-primary-200" />
           <label htmlFor="global-search-input" className="sr-only">Termo de busca</label>
-          <input
+          <SearchField
             id="global-search-input"
             ref={inputRef}
             name="global-search"
-            type="search"
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar cliente, projeto, orçamento, tarefa, agenda ou documento…"
-            aria-controls="global-search-results"
-            className="geo-field h-11 min-w-0 flex-1 px-3 text-base font-semibold outline-none"
-          />
+            aria-controls="global-search-results" wrapperClassName="flex-1" />
         </div>
 
         <p id="global-search-description" className="sr-only">

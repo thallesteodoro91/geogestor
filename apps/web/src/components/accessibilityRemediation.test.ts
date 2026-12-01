@@ -48,7 +48,7 @@ test('busca e alertas reutilizam o modal canônico e distinguem erro de vazio', 
   }
   assert.match(search, /Nenhum resultado encontrado/);
   assert.match(search, /aria-label="Buscar no GeoGestor"/);
-  assert.match(search, /className="geo-focus-ring flex h-10 w-10 touch-manipulation/);
+  assert.match(search, /className="geo-focus-ring flex h-11 w-11 touch-manipulation/);
   assert.match(alerts, /!alertsQuery\.isError && !filtered\.length/);
 });
 

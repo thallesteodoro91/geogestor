@@ -1,3 +1,7 @@
+import { localNavigationButtonClass, localNavigationIconClass, localNavigationListClass } from '../../utils/localNavigationStyles';
+import { filterBarClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
+import { ProjectFinanceWidgets } from './ProjectFinanceWidgets';
 import { toast } from 'sonner';
 import { APP_ROUTES, appLinks } from '@geogestor/contracts';
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -13,9 +17,12 @@ import { getTaskPriorityTone } from '../../utils/taskPriority';
 import { geoViewTransition } from '../../utils/motion';
 import { primarySmallActionButtonClass, secondarySmallActionButtonClass } from '../../utils/actionStyles';
 import { cn } from '../../utils/cn';
-import { geoFieldClass, geoPurpleSurfaceClass, geoTabButtonClass, geoTabIconClass, geoTabListClass } from '../../utils/geoTheme';
+import { geoFieldClass, geoPurpleSurfaceClass } from '../../utils/geoTheme';
 import { invalidateFinancialQueries } from '../../utils/invalidateFinancialQueries';
 import { ProjectFormModal, type ProjectFormSavedRecord } from './ProjectFormModal';
+import { demandReturn } from '../Ambiental/environmentalNavigation';
+import { planningReturnPath } from '../Planejamento/planningPresentation';
+import { Modal } from '../../components/Modal';
 import {
   formatCoordinate,
   formatFileSize,
@@ -50,7 +57,6 @@ import {
   Copy,
   ListChecks,
   PencilSimple,
-  MagnifyingGlass,
   WarningCircle
 } from '@phosphor-icons/react';
 
@@ -201,6 +207,9 @@ export function ProjetoDetalhes() {
   const activeTab = projectDetailTabByQuery[searchParams.get('aba') || ''] || 'tarefas';
   const tabRefs = useRef<Partial<Record<ProjectDetailTab, HTMLButtonElement | null>>>({});
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showUploadPrompt, setShowUploadPrompt] = useState(false);
+  const environmentalBack = demandReturn(searchParams.get('retorno'));
+  const planningBack = planningReturnPath(searchParams.get('retorno'));
   
   // File upload state
   const [uploading, setUploading] = useState(false);
@@ -300,6 +309,28 @@ export function ProjetoDetalhes() {
     },
     enabled: !!id
   });
+
+  useEffect(() => {
+    if (!projeto) return;
+    const action = searchParams.get('acao');
+    if (!['editar', 'nova-tarefa', 'anexar'].includes(action || '')) return;
+    // Dispatch the URL command after the loaded destination is mounted.
+    const frame = window.requestAnimationFrame(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('acao');
+      if (action === 'editar') setShowEditModal(true);
+      if (action === 'nova-tarefa') { next.set('aba', 'checklist'); setShowNewTaskForm(true); }
+      if (action === 'anexar') { next.set('aba', 'documentos'); setShowUploadPrompt(true); }
+      setSearchParams(next, { replace: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [projeto, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!projeto || !showNewTaskForm || activeTab !== 'tarefas') return;
+    const timer = window.setTimeout(() => document.getElementById('project-task-title')?.focus(), 100);
+    return () => window.clearTimeout(timer);
+  }, [projeto, showNewTaskForm, activeTab]);
 
   // 2. Fetch Project Tasks
   const {
@@ -757,16 +788,15 @@ export function ProjetoDetalhes() {
   return (
     <Layout>
       <nav aria-label="Navegação estrutural" className="mb-8 flex min-w-0 items-center gap-4">
-        <button 
-          type="button"
-          onClick={() => navigate('/projetos')}
-          aria-label="Voltar para a lista de projetos"
+        <Link
+          to={planningBack || environmentalBack || '/projetos'}
+          aria-label={planningBack ? 'Voltar ao planejamento' : environmentalBack ? 'Voltar à demanda ambiental' : 'Voltar para a lista de projetos'}
           className="geo-focus-ring flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-zinc-600 transition-[background-color,color,border-color,transform] hover:bg-brand-surface-subtle active:scale-95 dark:text-zinc-300"
         >
           <ArrowLeft aria-hidden="true" weight="bold" className="h-4 w-4" />
-        </button>
+        </Link>
         <div className="min-w-0 truncate text-sm font-medium text-zinc-500 dark:text-zinc-400">
-          <Link to={APP_ROUTES.projects.path} className="hover:text-zinc-900 dark:text-zinc-100 transition-colors">Projetos</Link>
+          <Link to={planningBack || environmentalBack || APP_ROUTES.projects.path} className="geo-focus-ring rounded hover:text-zinc-900 dark:text-zinc-100 transition-colors">{planningBack ? 'Voltar ao planejamento' : environmentalBack ? 'Voltar à demanda ambiental' : 'Projetos'}</Link>
           <span aria-hidden="true" className="mx-2 text-zinc-300">/</span>
           <span className="truncate text-zinc-950 dark:text-white">{projeto.nome}</span>
         </div>
@@ -1011,7 +1041,7 @@ export function ProjetoDetalhes() {
         <h2 id="project-workspace-heading" className="sr-only">Área de trabalho do projeto</h2>
         <div className="sticky top-[65px] z-20 rounded-t-2xl border-b border-brand-border bg-brand-surface/95 p-3 shadow-sm backdrop-blur sm:p-4 md:top-0">
           <div className="relative">
-          <div role="tablist" aria-label="Abas de detalhes do projeto" className={cn(geoTabListClass, 'hide-scrollbar flex gap-2 overflow-x-auto pr-8 sm:pr-0')}>
+          <div role="tablist" aria-label="Abas de detalhes do projeto" className={cn(localNavigationListClass, 'pr-8 scroll-pr-8 sm:pr-0 sm:scroll-pr-0')}>
             <button 
               ref={(node) => { tabRefs.current.tarefas = node; }}
               id="project-detail-tab-tarefas"
@@ -1022,9 +1052,9 @@ export function ProjetoDetalhes() {
               tabIndex={activeTab === 'tarefas' ? 0 : -1}
               onClick={() => activateTab('tarefas')}
               onKeyDown={(event) => handleTabKeyDown(event, 'tarefas')}
-              className={geoTabButtonClass(activeTab === 'tarefas', 'system', 'shrink-0 px-4 py-2.5')}
+              className={localNavigationButtonClass(activeTab === 'tarefas', 'system')}
             >
-              <span aria-hidden="true" className={geoTabIconClass(activeTab === 'tarefas', 'system')}><CheckSquare weight={activeTab === 'tarefas' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+              <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'tarefas', 'system')}><CheckSquare weight={activeTab === 'tarefas' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
               Tarefas do projeto ({tarefas.length})
             </button>
             <button 
@@ -1037,9 +1067,9 @@ export function ProjetoDetalhes() {
               tabIndex={activeTab === 'arquivos' ? 0 : -1}
               onClick={() => activateTab('arquivos')}
               onKeyDown={(event) => handleTabKeyDown(event, 'arquivos')}
-              className={geoTabButtonClass(activeTab === 'arquivos', 'field', 'shrink-0 px-4 py-2.5')}
+              className={localNavigationButtonClass(activeTab === 'arquivos', 'field')}
             >
-              <span aria-hidden="true" className={geoTabIconClass(activeTab === 'arquivos', 'field')}><Folder weight={activeTab === 'arquivos' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+              <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'arquivos', 'field')}><Folder weight={activeTab === 'arquivos' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
               Documentos ({projetoFiles.length})
             </button>
             <button 
@@ -1052,9 +1082,9 @@ export function ProjetoDetalhes() {
               tabIndex={activeTab === 'financeiro' ? 0 : -1}
               onClick={() => activateTab('financeiro')}
               onKeyDown={(event) => handleTabKeyDown(event, 'financeiro')}
-              className={geoTabButtonClass(activeTab === 'financeiro', 'finance', 'shrink-0 px-4 py-2.5')}
+              className={localNavigationButtonClass(activeTab === 'financeiro', 'finance')}
             >
-              <span aria-hidden="true" className={geoTabIconClass(activeTab === 'financeiro', 'finance')}><CurrencyDollar weight={activeTab === 'financeiro' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
+              <span aria-hidden="true" className={localNavigationIconClass(activeTab === 'financeiro', 'finance')}><CurrencyDollar weight={activeTab === 'financeiro' ? 'fill' : 'regular'} className="h-4 w-4" /></span>
               Financeiro · {projectDespesas.length} {projectDespesas.length === 1 ? 'despesa' : 'despesas'}
             </button>
           </div>
@@ -1181,11 +1211,10 @@ export function ProjetoDetalhes() {
                   </AnimatePresence>
 
                   {tarefas.length >= 10 && (
-                    <div className="mb-4 grid gap-3 rounded-xl border border-brand-border bg-brand-surface-subtle p-3 md:grid-cols-[minmax(12rem,1fr)_auto_auto]" aria-label="Filtros do checklist">
+                    <div className={cn(filterBarClass, 'mb-4 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]')} aria-label="Filtros do checklist">
                       <label className="relative min-w-0">
                         <span className="sr-only">Buscar tarefas</span>
-                        <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                        <input id="project-task-search" name="taskSearch" type="search" autoComplete="off" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Buscar tarefas…" className={cn(projectDetailFieldClass, 'pl-9')} />
+                        <SearchField id="project-task-search" name="taskSearch" autoComplete="off" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Buscar tarefas…" />
                       </label>
                       <label>
                         <span className="sr-only">Filtrar tarefas por situação</span>
@@ -1338,11 +1367,10 @@ export function ProjetoDetalhes() {
                 </div>
 
                 {projetoFiles.length >= 10 && (
-                  <div className="mb-4 grid gap-3 rounded-xl border border-brand-border bg-brand-surface-subtle p-3 sm:grid-cols-[minmax(12rem,1fr)_auto]" aria-label="Filtros de documentos">
+                  <div className={cn(filterBarClass, 'mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]')} aria-label="Filtros de documentos">
                     <label className="relative min-w-0">
                       <span className="sr-only">Buscar documentos</span>
-                      <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                      <input id="project-file-search" name="fileSearch" type="search" autoComplete="off" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Buscar documentos…" className={cn(projectDetailFieldClass, 'pl-9')} />
+                      <SearchField id="project-file-search" name="fileSearch" autoComplete="off" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Buscar documentos…" />
                     </label>
                     <label>
                       <span className="sr-only">Filtrar documentos por tipo</span>
@@ -1454,11 +1482,7 @@ export function ProjetoDetalhes() {
                     ['Orçado', financialContext?.valorOrcado ?? 0],
                     ['Contratado', financialContext?.valorContratado || 0],
                     ['Executado informado', financialContext?.valorExecutadoInformado],
-                    ['Faturado', financialContext?.valorFaturado || 0],
-                    ['Recebido', financialContext?.valorRecebido || 0],
-                    ['Saldo aberto', financialContext?.saldoAberto || 0],
-                    ['Custo previsto', financialContext?.custoPrevisto || 0],
-                    ['Custo realizado', financialContext?.custoRealizado || 0]
+                    ['Saldo aberto', financialContext?.saldoAberto || 0]
                   ].map(([label, value]) => (
                     <div key={String(label)} className="geo-card p-4">
                       <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{label}</p>
@@ -1474,19 +1498,15 @@ export function ProjetoDetalhes() {
                       )}
                     </div>
                   ))}
-                  <div className="col-span-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950 lg:col-span-4">
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-200">
-                      Desvio de custo: {formatCurrency(financialContext?.desvioCusto || 0)}
-                    </span>
-                    <span className="ml-3 text-zinc-500 dark:text-zinc-400">
-                      {financialContext?.percentualCustoConsumido == null
-                        ? financialContext?.despesasSemPrevisao
-                          ? 'Há despesas sem custo previsto no orçamento.'
-                          : 'Sem custo previsto informado.'
-                        : `${financialContext.percentualCustoConsumido}% do custo previsto consumido.`}
-                    </span>
-                  </div>
                 </div>
+                {financialContext && (
+                  <div className="min-w-0 lg:col-span-3">
+                    <ProjectFinanceWidgets
+                      metrics={financialContext}
+                      expensePath={appLinks.finance({ tab: 'pagar', acao: 'despesa', projeto: id })}
+                    />
+                  </div>
+                )}
 
                 <section className="geo-card p-6 lg:col-span-3" aria-labelledby="financial-decision-heading">
                   <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
@@ -1592,7 +1612,7 @@ export function ProjetoDetalhes() {
                     <button
                       type="submit"
                       disabled={financialDecisionMutation.isPending}
-                      className={cn(primarySmallActionButtonClass, 'shrink-0 px-4 py-2.5')}
+                      className={cn(primarySmallActionButtonClass)}
                     >
                       {financialDecisionMutation.isPending ? 'Registrando…' : 'Registrar decisão'}
                     </button>
@@ -1690,11 +1710,10 @@ export function ProjetoDetalhes() {
                     <h3 className="mb-4 text-base font-semibold text-zinc-950 dark:text-white">Detalhamento de custos</h3>
 
                     {projectDespesas.length >= 10 && (
-                      <div className="mb-4 grid gap-3 rounded-xl border border-brand-border bg-brand-surface-subtle p-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filtros de despesas">
+                      <div className={cn(filterBarClass, 'mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4')} aria-label="Filtros de despesas">
                         <label className="relative min-w-0 sm:col-span-2">
                           <span className="sr-only">Buscar despesas</span>
-                          <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                          <input id="project-expense-search" name="expenseSearch" type="search" autoComplete="off" value={expenseSearch} onChange={(event) => setExpenseSearch(event.target.value)} placeholder="Buscar despesas…" className={cn(projectDetailFieldClass, 'pl-9')} />
+                          <SearchField id="project-expense-search" name="expenseSearch" autoComplete="off" value={expenseSearch} onChange={(event) => setExpenseSearch(event.target.value)} placeholder="Buscar despesas…" />
                         </label>
                         <label>
                           <span className="sr-only">Filtrar despesas por categoria</span>
@@ -1774,6 +1793,13 @@ export function ProjetoDetalhes() {
           setShowEditModal(false);
         }}
       />
+      <Modal isOpen={showUploadPrompt} onClose={() => setShowUploadPrompt(false)} title="Anexar documentos" initialFocusId="environmental-choose-files">
+        <p className="break-words text-sm text-zinc-600 dark:text-zinc-300">Selecione os arquivos para anexar ao projeto {projeto.nome}. Eles ficarão disponíveis na aba Documentos.</p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={() => setShowUploadPrompt(false)} className={cn(secondarySmallActionButtonClass, 'min-h-11')}>Cancelar</button>
+          <button id="environmental-choose-files" type="button" className={cn(primarySmallActionButtonClass, 'min-h-11')} onClick={() => { document.getElementById('file-upload')?.click(); setShowUploadPrompt(false); }}>Selecionar arquivos</button>
+        </div>
+      </Modal>
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}

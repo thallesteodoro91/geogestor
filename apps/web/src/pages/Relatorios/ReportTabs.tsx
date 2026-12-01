@@ -2,11 +2,10 @@ import { useRef, type KeyboardEvent } from 'react';
 import executiveReportIcon from '../../assets/magnific-icons/line-bars_2698159.png';
 import financialReportIcon from '../../assets/magnific-icons/money-management_9509946.png';
 import projectsReportIcon from '../../assets/magnific-icons/tool_9030221.png';
-import { cn } from '../../utils/cn';
 import {
   localNavigationButtonClass,
   localNavigationIconClass,
-  localNavigationItemsClass
+  localNavigationListClass
 } from '../../utils/localNavigationStyles';
 import { REPORT_TYPES, type ReportType } from './reportPresentation';
 
@@ -44,10 +43,7 @@ export function ReportTabs({
       ref={tabListRef}
       role="tablist"
       aria-label="Tipo de relatório"
-      className={cn(
-        localNavigationItemsClass,
-        'w-full max-w-full min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-      )}
+      className={localNavigationListClass}
     >
       {TABS.map(({ type, label, icon, tone }) => {
         const selected = value === type;

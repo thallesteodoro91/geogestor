@@ -1,3 +1,4 @@
+import { filterActionClass } from '../../utils/filterStyles';
 import { CalendarBlank, CaretDown, Check } from '@phosphor-icons/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { DatePickerField } from '../../components/Form';
@@ -73,7 +74,7 @@ export function ReportPeriodMenu({
   };
 
   return (
-    <div ref={containerRef} className="shrink-0">
+    <div ref={containerRef} className="min-w-0 max-w-full">
       <button
         ref={triggerRef}
         type="button"
@@ -82,10 +83,10 @@ export function ReportPeriodMenu({
         aria-controls={popoverId}
         aria-haspopup="dialog"
         onClick={() => setOpen((current) => !current)}
-        className="geo-focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-100 transition-[background-color,border-color,color] hover:border-indigo-400/50 hover:bg-zinc-800 hover:text-white"
+        className={filterActionClass}
       >
         <CalendarBlank aria-hidden="true" className="h-4 w-4 shrink-0 text-indigo-300" weight="duotone" />
-        <span className="whitespace-nowrap">Período: {activeLabel}</span>
+        <span className="min-w-0 truncate">Período: {activeLabel}</span>
         <CaretDown aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', open && 'rotate-180')} weight="bold" />
       </button>
 
@@ -130,7 +131,7 @@ export function ReportPeriodMenu({
 
         {customSelected ? (
           <div className="mt-2 border-t border-zinc-200 px-2 pt-3 dark:border-zinc-800">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <label className="min-w-0 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                 Data inicial
                 <DatePickerField name="report-start-date" autoComplete="off" value={startDate} max={endDate || undefined} onChange={(event) => onUpdateCustomDate('inicio', event.target.value)} className={cn(geoFieldClass, 'mt-1 h-11 min-h-11 w-full')} aria-invalid={Boolean(periodError)} aria-describedby={periodError ? 'report-period-error' : undefined} />

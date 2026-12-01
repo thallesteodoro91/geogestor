@@ -14,7 +14,7 @@ import { JornadaService } from '../services/jornada.service';
 import { FileSystemService } from '../services/fs.service';
 import { RecoverableFileService, type QuarantineManifest } from '../services/recoverable-file.service';
 import { assertLexicalPathInsideRoot, ensurePathInsideRoot } from '../services/path-containment.service';
-import { GeospatialImportService } from '../services/geospatial/geospatial-import.service';
+import { GeospatialImportError, GeospatialImportService } from '../services/geospatial/geospatial-import.service';
 import { GeospatialAuditService } from '../services/geospatial/geospatial-audit.service';
 import { MbtilesService } from '../services/geospatial/mbtiles.service';
 import { BRAZIL_CRS_CATALOG } from '../services/geospatial/crs-detection.service';
@@ -26,6 +26,7 @@ const HEAVY_EXTENSIONS = ['.gpkg', '.kml', '.kmz', '.dwg', '.shp', '.geojson', '
 const LEGACY_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
 const LEGACY_UPLOAD_BODY_LIMIT = Math.ceil(LEGACY_UPLOAD_MAX_BYTES * 4 / 3) + 32 * 1024;
 const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+const clientMapLayerIdsSchema = z.array(z.string().uuid());
 const MIME_BY_EXTENSION: Record<string, readonly string[]> = {
   '.pdf': ['application/pdf'],
   '.gpkg': ['application/geopackage+sqlite3', 'application/vnd.sqlite3', 'application/octet-stream'],
@@ -670,6 +671,16 @@ export async function arquivosRoutes(server: FastifyInstance) {
       const uploadPurpose = (data.fields.uploadPurpose as any)?.value;
       const isVectorSurvey = uploadPurpose === 'vector-survey';
       const fileName = data.filename;
+      let expectedClientMapLayerIds: string[] | undefined;
+      const mapSelection = (data.fields.expectedClientMapLayerIds as { value?: string } | undefined)?.value;
+      if (mapSelection !== undefined) {
+        try {
+          if (!isVectorSurvey || !clienteId || projetoId) throw new Error();
+          expectedClientMapLayerIds = clientMapLayerIdsSchema.parse(JSON.parse(mapSelection));
+        } catch {
+          return reply.status(400).send({ error: 'Seleção do mapa anterior inválida.' });
+        }
+      }
 
       if (!clienteId && !projetoId) {
         return reply.status(400).send({ error: 'É necessário informar clienteId ou projetoId' });
@@ -757,9 +768,12 @@ export async function arquivosRoutes(server: FastifyInstance) {
       const stat = await fs.stat(filePath);
       const relativePath = path.relative(path.dirname(targetDir), filePath);
 
-      let syncedDocument: any;
+      let saved: {
+        synced: Awaited<ReturnType<typeof syncDocumentRecord>>;
+        geospatialDocument?: typeof schema.documentos.$inferSelect;
+      };
       try {
-        syncedDocument = await db.transaction(async (tx) => {
+        saved = await db.transaction(async (tx) => {
           const synced = await syncDocumentRecord({
             name: path.basename(filePath),
             extension: ext,
@@ -781,19 +795,20 @@ export async function arquivosRoutes(server: FastifyInstance) {
             categoria: synced.category,
             data: new Date().toISOString()
           }, tx);
-          return synced;
+          const [geospatialDocument] = synced.documentId && GeospatialImportService.isCandidate(filePath)
+            ? await tx.select().from(schema.documentos).where(eq(schema.documentos.id, synced.documentId)).limit(1)
+            : [];
+          return { synced, geospatialDocument };
         });
       } catch (databaseError) {
         await fs.unlink(filePath).catch(() => undefined);
         throw databaseError;
       }
 
-      let geospatialLayers: unknown[] = [];
-      if (syncedDocument.documentId && GeospatialImportService.isCandidate(filePath)) {
-        const documents = await db.select().from(schema.documentos)
-          .where(eq(schema.documentos.id, syncedDocument.documentId)).limit(1);
-        if (documents.length) geospatialLayers = await GeospatialImportService.processDocument(documents[0], dadosPasta);
-      }
+      const { synced: syncedDocument, geospatialDocument } = saved;
+      const geospatialLayers = geospatialDocument
+        ? await GeospatialImportService.processDocument(geospatialDocument, dadosPasta, { expectedClientMapLayerIds })
+        : [];
       if (isVectorSurvey) {
         const processingError = getVectorSurveyProcessingError(geospatialLayers);
         if (processingError) {
@@ -802,6 +817,7 @@ export async function arquivosRoutes(server: FastifyInstance) {
       }
       return { success: true, ...syncedDocument, geospatialLayers };
     } catch (err) {
+      if (err instanceof GeospatialImportError && err.code === 'client_map_changed') return reply.status(409).send({ error: err.message });
       server.log.error(err);
       return reply.status(500).send({ error: 'Erro ao processar stream de arquivo' });
     }
@@ -1380,18 +1396,22 @@ export async function arquivosRoutes(server: FastifyInstance) {
 
   server.post('/geospatial/:documentId/process', async (request, reply) => {
     const { documentId } = request.params as { documentId: string };
-    const { sourceCrs, axisOrder } = (request.body || {}) as {
+    const { sourceCrs, axisOrder, expectedClientMapLayerIds } = (request.body || {}) as {
       sourceCrs?: string;
       axisOrder?: 'longitude-latitude' | 'latitude-longitude';
+      expectedClientMapLayerIds?: unknown;
     };
+    const selection = clientMapLayerIdsSchema.optional().safeParse(expectedClientMapLayerIds);
+    if (!selection.success) return reply.status(400).send({ error: 'Seleção do mapa anterior inválida.' });
     try {
       const geospatialLayers = await GeospatialImportService.reprocessDocument(
         documentId,
         await getDataRoot(),
-        { sourceCrs, axisOrder }
+        { sourceCrs, axisOrder, expectedClientMapLayerIds: selection.data }
       );
       return { geospatialLayers };
     } catch (err) {
+      if (err instanceof GeospatialImportError && err.code === 'client_map_changed') return reply.status(409).send({ error: err.message });
       server.log.error(err);
       const message = err instanceof Error ? err.message : 'Erro ao reprocessar a camada';
       return reply.status(400).send({ error: message });

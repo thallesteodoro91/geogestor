@@ -1,6 +1,8 @@
+import { filterBarClass } from '../../utils/filterStyles';
+import { SearchField } from '../../components/SearchField';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileCsv, Gear, ListDashes, MagnifyingGlass, Trash } from '@phosphor-icons/react';
+import { FileCsv, Gear, ListDashes, Trash } from '@phosphor-icons/react';
 import { Layout } from '../../components/Layout';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { persistOperationalSetting } from '../../services/operationalSettings';
@@ -83,28 +85,22 @@ export function EsquemasImportacao() {
       </div>
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:p-6">
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 space-y-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-zinc-950 dark:text-white">
             <Gear weight="duotone" size={22} aria-hidden="true" className="text-zinc-400" />
             Esquemas salvos
           </h2>
-          <div className="relative">
+          <div className={filterBarClass}>
             <label htmlFor="schema-search" className="sr-only">
               Buscar esquema
             </label>
-            <MagnifyingGlass
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
-            />
-            <input
+            <SearchField
               id="schema-search"
               name="busca-esquema"
-              type="search"
               autoComplete="off"
               placeholder="Buscar esquema…"
               value={search}
               onChange={event => setSearch(event.target.value)}
-              className="h-10 w-full rounded-lg border border-zinc-300 bg-zinc-50 pl-10 pr-3 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-400 focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-500/35 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 sm:w-72"
             />
           </div>
         </div>

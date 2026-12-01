@@ -11,6 +11,9 @@ export const localNavigationBarClass =
 export const localNavigationItemsClass =
   'flex min-w-max items-center gap-3';
 
+export const localNavigationListClass =
+  cn(localNavigationItemsClass, localNavigationBarClass);
+
 export function localNavigationButtonClass(
   active: boolean,
   tone: GeoTone = 'system',
@@ -20,7 +23,7 @@ export function localNavigationButtonClass(
     active,
     tone,
     cn(
-      'h-[52px] min-h-[52px] rounded-full px-5 py-0 ring-0 shadow-none sm:px-6',
+      'h-[52px] min-h-[52px] rounded-full px-5 py-0 text-sm ring-0 shadow-none sm:px-6',
       className,
     ),
   );

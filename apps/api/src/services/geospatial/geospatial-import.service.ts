@@ -6,7 +6,7 @@ import { createClient } from '@libsql/client';
 import { DOMParser } from '@xmldom/xmldom';
 import { kml as kmlToGeoJson } from '@tmcw/togeojson';
 import * as shapefile from 'shapefile';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { db } from '../../db';
 import { schema } from '@geogestor/database';
 import type { GeospatialLayerSummary } from '@geogestor/contracts';
@@ -39,7 +39,7 @@ const MAX_PROCESSING_MS = Number(process.env.GEOGESTOR_GEO_MAX_PROCESSING_MS || 
 const MAX_HEAP_BYTES = Number(process.env.GEOGESTOR_GEO_MAX_MEMORY_MB || 1024) * 1024 * 1024;
 const CACHE_DIRECTORY = path.join('.geogestor', 'cache', 'geospatial');
 
-class GeospatialImportError extends Error {
+export class GeospatialImportError extends Error {
   constructor(message: string, readonly code = 'invalid_geospatial_file') {
     super(message);
   }
@@ -596,20 +596,51 @@ export class GeospatialImportService {
     for (const payload of cachePayloads) await fs.writeFile(payload.path, JSON.stringify(payload.data), { encoding: 'utf8', flag: 'wx' });
     const previous = await db.select().from(schema.camadasGeoespaciais)
       .where(and(eq(schema.camadasGeoespaciais.documentoId, document.id), isNull(schema.camadasGeoespaciais.deletedAt)));
+    const layers = schema.camadasGeoespaciais;
+    const clientMapId = document.projetoId ? null : document.clienteId;
+    const expectedLayerIds = options.expectedClientMapLayerIds;
+    const activateClientMap = clientMapId && expectedLayerIds && nextRows.length > 0 && nextRows.every((row) => row.status === 'ready');
+    let superseded: typeof previous = [];
+    let mapChanged = false;
     try {
       await db.transaction(async (tx) => {
-        if (previous.length) {
-          await tx.update(schema.camadasGeoespaciais).set({ deletedAt: new Date().toISOString() })
-            .where(and(eq(schema.camadasGeoespaciais.documentoId, document.id), isNull(schema.camadasGeoespaciais.deletedAt)));
+        const replacedAt = new Date().toISOString();
+        if (activateClientMap) {
+          const candidates = await tx.select({ layer: layers }).from(layers)
+            .innerJoin(schema.documentos, eq(layers.documentoId, schema.documentos.id))
+            .where(and(eq(layers.clienteId, clientMapId), isNull(layers.projetoId), isNull(layers.deletedAt),
+              ne(layers.documentoId, document.id), eq(schema.documentos.status, 'ativo'), isNull(schema.documentos.deletedAt)));
+          const activeIds = candidates.filter(({ layer }) => layer.status === 'ready').map(({ layer }) => layer.id);
+          const expected = new Set(expectedLayerIds);
+          mapChanged = activeIds.length !== expected.size || activeIds.some((id) => !expected.has(id));
+          if (mapChanged) {
+            // Keep the uploaded document in Files without making it eligible for automatic import.
+            if (!previous.length) {
+              await tx.insert(layers).values(nextRows.map((row) => ({
+                ...row, deletedAt: replacedAt, caminhoCache: null, caminhoCacheVisualizacao: null
+              })));
+            }
+            return;
+          }
+          superseded = candidates.map(({ layer }) => layer);
+          if (superseded.length) {
+            await tx.update(layers).set({ deletedAt: replacedAt, updatedAt: replacedAt })
+              .where(inArray(layers.id, superseded.map((layer) => layer.id)));
+          }
         }
-        if (nextRows.length) await tx.insert(schema.camadasGeoespaciais).values(nextRows);
+        if (previous.length) {
+          await tx.update(layers).set({ deletedAt: replacedAt })
+            .where(and(eq(layers.documentoId, document.id), isNull(layers.deletedAt)));
+        }
+        if (nextRows.length) await tx.insert(layers).values(nextRows);
       });
+      if (mapChanged) throw new GeospatialImportError('O mapa mudou durante a importação. Confira a camada atual e tente novamente.', 'client_map_changed');
     } catch (error) {
       await Promise.all(cachePayloads.map((payload) => fs.unlink(payload.path).catch(() => undefined)));
       this.setProgress(document.id, 'erro', 100);
       throw error;
     }
-    await Promise.all(previous.flatMap((item) => [item.caminhoCache, item.caminhoCacheVisualizacao]
+    await Promise.all([...previous, ...superseded].flatMap((item) => [item.caminhoCache, item.caminhoCacheVisualizacao]
       .filter(Boolean).map((filePath) => fs.unlink(filePath!).catch(() => undefined))));
     await Promise.all(nextRows.flatMap((row) => {
       const common = { layerId: row.id, documentId: row.documentoId, projectId: row.projetoId };
@@ -640,14 +671,15 @@ export class GeospatialImportService {
     const candidates = documents.filter((document) => this.isCandidate(document.caminho));
     for (const document of candidates) {
       const existing = await db.select({ id: schema.camadasGeoespaciais.id }).from(schema.camadasGeoespaciais)
-        .where(and(eq(schema.camadasGeoespaciais.documentoId, document.id), isNull(schema.camadasGeoespaciais.deletedAt))).limit(1);
-      if (!existing.length) await this.processDocument(document, dataRoot);
+        .where(eq(schema.camadasGeoespaciais.documentoId, document.id)).limit(1);
+      const progress = this.getProgress(document.id);
+      if (!existing.length && (!progress || progress.progress === 100)) await this.processDocument(document, dataRoot);
     }
   }
 
   private static async list(scope: { clientId?: string; projectIds?: string[] }, dataRoot: string) {
     await this.ensureScopeLayers(scope, dataRoot);
-    const conditions = [isNull(schema.camadasGeoespaciais.deletedAt), eq(schema.documentos.status, 'ativo')];
+    const conditions = [isNull(schema.camadasGeoespaciais.deletedAt), eq(schema.documentos.status, 'ativo'), isNull(schema.documentos.deletedAt)];
     if (scope.projectIds) conditions.push(inArray(schema.camadasGeoespaciais.projetoId, scope.projectIds));
     else if (scope.clientId) conditions.push(eq(schema.camadasGeoespaciais.clienteId, scope.clientId));
     const rows = await db.select({
@@ -659,7 +691,8 @@ export class GeospatialImportService {
       .from(schema.camadasGeoespaciais)
       .innerJoin(schema.documentos, eq(schema.camadasGeoespaciais.documentoId, schema.documentos.id))
       .leftJoin(schema.projetos, eq(schema.camadasGeoespaciais.projetoId, schema.projetos.id))
-      .where(and(...conditions));
+      .where(and(...conditions))
+      .orderBy(desc(schema.documentos.createdAt), desc(schema.camadasGeoespaciais.importadoEm));
     return Promise.all(rows.map(async ({ layer, fileName, projectLatitude, projectLongitude }) => {
       let data: object | null = null;
       if ((layer.status === 'ready' || layer.status === 'needs_review') && (layer.caminhoCacheVisualizacao || layer.caminhoCache)) {
@@ -937,15 +970,31 @@ export class GeospatialImportService {
     const referenced = new Set(rows.flatMap((row) => [row.precision, row.display]).filter(Boolean).map((item) => path.resolve(item!)));
     const entries = await fs.readdir(cacheDir, { withFileTypes: true });
     const orphans: Array<{ path: string; bytes: number }> = [];
+    let activeFiles = 0;
+    let activeBytes = 0;
+    let removedFiles = 0;
+    let removedBytes = 0;
     for (const entry of entries) {
       if (!entry.isFile() || entry.name.includes('.before-repair-')) continue;
       const filePath = path.join(cacheDir, entry.name);
-      if (referenced.has(path.resolve(filePath))) continue;
       const stat = await fs.stat(filePath);
+      if (referenced.has(path.resolve(filePath))) {
+        activeFiles += 1;
+        activeBytes += stat.size;
+        continue;
+      }
       orphans.push({ path: filePath, bytes: stat.size });
-      if (removeOrphans) await fs.unlink(filePath).catch(() => undefined);
+      if (removeOrphans) {
+        try {
+          await fs.unlink(filePath);
+          removedFiles += 1;
+          removedBytes += stat.size;
+        } catch {
+          // Keep the file in the orphan count so the next inspection can show it.
+        }
+      }
     }
-    if (removeOrphans && orphans.length) await GeospatialAuditService.record({ type: 'cache_removido', description: `${orphans.length} cache(s) órfão(s) removido(s).`, data: { files: orphans.length, bytes: orphans.reduce((sum, item) => sum + item.bytes, 0) } });
-    return { orphanCount: orphans.length, orphanBytes: orphans.reduce((sum, item) => sum + item.bytes, 0), removed: removeOrphans };
+    if (removedFiles) await GeospatialAuditService.record({ type: 'cache_removido', description: `${removedFiles} cache(s) órfão(s) removido(s).`, data: { files: removedFiles, bytes: removedBytes } });
+    return { activeFiles, activeBytes, orphanCount: orphans.length, orphanBytes: orphans.reduce((sum, item) => sum + item.bytes, 0), removedFiles };
   }
 }
